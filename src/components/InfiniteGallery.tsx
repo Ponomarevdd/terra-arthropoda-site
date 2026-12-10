@@ -57,6 +57,76 @@ function computeCardDimensions(w: number, h: number): { colW: number; cardH: num
 }
 
 /**
+ * Exact nrly.co vertex shader deformation math:
+ * As uProgress animates 1.0 (fullscreen) -> 0.0 (card slot), each UV point starts moving
+ * at a staggered activation time across the diagonal (top-right pulls in first, top-left trails),
+ * bending all 4 edges organically like a sheet of paper settling into the card frame.
+ */
+function evalNrlyVertex(
+  u: number,
+  v: number,
+  uProgress: number,
+  screenW: number,
+  screenH: number,
+  cardW: number,
+  cardH: number
+): [number, number] {
+  const top = 1 - v;
+  const right = u;
+  const bottom = v;
+  const activation = top * 0.333333 + (right * 0.333333 + right * bottom * 0.666666);
+  const start = activation * 0.5;
+
+  // GLSL smoothstep(start, 1.0, uProgress)
+  const raw = (uProgress - start) / (1 - start);
+  const t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+  const progress = t * t * (3 - 2 * t);
+
+  const scaleX = 1 + (screenW / cardW - 1) * progress;
+  const scaleY = 1 + (screenH / cardH - 1) * progress;
+
+  // Centered local coordinates (SVG +Y points down, while WebGL v=1 is top)
+  const x = (u - 0.5) * cardW * scaleX;
+  const y = (0.5 - v) * cardH * scaleY;
+  return [x, y];
+}
+
+function buildNrlySheetPath(
+  uProgress: number,
+  screenW: number,
+  screenH: number,
+  cardW: number,
+  cardH: number,
+  steps = 24
+): string {
+  const pts: string[] = [];
+
+  // Top edge: u = 0 -> 1, v = 1
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = evalNrlyVertex(i / steps, 1, uProgress, screenW, screenH, cardW, cardH);
+    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+  // Right edge: u = 1, v = 1 -> 0
+  for (let i = 1; i <= steps; i++) {
+    const [x, y] = evalNrlyVertex(1, 1 - i / steps, uProgress, screenW, screenH, cardW, cardH);
+    pts.push(`L${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+  // Bottom edge: u = 1 -> 0, v = 0
+  for (let i = 1; i <= steps; i++) {
+    const [x, y] = evalNrlyVertex(1 - i / steps, 0, uProgress, screenW, screenH, cardW, cardH);
+    pts.push(`L${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+  // Left edge: u = 0, v = 0 -> 1
+  for (let i = 1; i < steps; i++) {
+    const [x, y] = evalNrlyVertex(0, i / steps, uProgress, screenW, screenH, cardW, cardH);
+    pts.push(`L${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+
+  pts.push('Z');
+  return pts.join(' ');
+}
+
+/**
  * Coprime modular stride (5, 11) over 24 photos guarantees zero repeats
  * within any 6x3 viewport window across the entire infinite plane.
  */
@@ -86,7 +156,8 @@ export function InfiniteGallery({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
-  const yellowBackdropRef = useRef<HTMLDivElement | null>(null);
+  const sheetSvgRef = useRef<SVGSVGElement | null>(null);
+  const sheetPathRef = useRef<SVGPathElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
 
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
@@ -109,7 +180,7 @@ export function InfiniteGallery({
     vx: 0,
     vy: 0,
   });
-  const introRef = useRef({ scale: 1.44 });
+  const introOffsetRef = useRef({ colY: -220 });
   const dragRef = useRef({
     active: false,
     pointerId: -1,
@@ -139,85 +210,107 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Deliberate 1.5s unified opening choreography:
-  // 0.00s–0.25s: calm solid #FFD900 yellow beat
-  // 0.25s–1.50s (1.25s): yellow screen shrinks smoothly into the rectangular card while
-  // logo + name + bio + links emerge together and settle into place right as the zoom lands.
+  // Exact nrly.co opening choreography (~1.75s total):
+  // 1. Brief calm fullscreen yellow screen (0.00s -> 0.22s)
+  // 2. Yellow sheet warps diagonally like a flexible leaf/sheet from fullscreen -> exact card (0.22s -> 1.72s, power3.inOut)
+  // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet (0.42s -> 1.72s)
+  // 4. Card logo, name, bio & links glide smoothly into place *while* the yellow sheet lands (0.58s -> 1.58s)
+  // 5. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks in (1.12s -> 1.68s)
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const { colW, cardH } = computeCardDimensions(w, h);
-    const insetX = Math.max(0, (w - colW) / 2);
-    const insetY = Math.max(0, (h - cardH) / 2);
-    const startScale = Math.min(1.44, (h / cardH) * 0.88);
-    introRef.current.scale = startScale;
+
+    const sheetState = { uProgress: 1 };
+
+    if (sheetSvgRef.current) {
+      sheetSvgRef.current.setAttribute('viewBox', `${-w / 2} ${-h / 2} ${w} ${h}`);
+      sheetSvgRef.current.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    }
+
+    const updateSheet = () => {
+      if (!sheetPathRef.current) return;
+      sheetPathRef.current.setAttribute(
+        'd',
+        buildNrlySheetPath(sheetState.uProgress, w, h, colW, cardH, 24)
+      );
+    };
+
+    // Paint initial fullscreen yellow sheet immediately
+    updateSheet();
+
+    // Hide card inner elements during initial yellow pause
+    gsap.set('.ta-card-reveal', { opacity: 0, y: -16 });
 
     const tl = gsap.timeline({
       onComplete: () => {
+        introOffsetRef.current.colY = 0;
+        if (stageRef.current) {
+          stageRef.current.style.setProperty('--intro-col-y', '0px');
+        }
         setIntroDone(true);
       },
     });
 
-    if (yellowBackdropRef.current) {
-      gsap.set(yellowBackdropRef.current, {
-        clipPath: 'inset(0px 0px 0px 0px)',
-      });
-    }
-
-    // Start card logo & text hidden during the initial brief yellow pause
-    gsap.set('.ta-card-reveal', { opacity: 0, y: 18 });
-
-    // Shrink the fullscreen yellow backdrop smoothly into the center card bounds (0.25s -> 1.50s)
-    if (yellowBackdropRef.current) {
-      tl.to(
-        yellowBackdropRef.current,
-        {
-          clipPath: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`,
-          duration: 1.25,
-          ease: 'expo.inOut',
-        },
-        0.25
-      );
-    }
-
-    // Simultaneously zoom out the card & macro gallery wall (0.25s -> 1.50s)
+    // 1. Deforming yellow paper-sheet pull-in (nrly.co power3.inOut)
     tl.to(
-      introRef.current,
+      sheetState,
       {
-        scale: 1,
-        duration: 1.25,
-        ease: 'expo.inOut',
+        uProgress: 0,
+        duration: 1.5,
+        ease: 'power3.inOut',
+        onUpdate: updateSheet,
       },
-      0.25
+      0.22
     );
 
-    // Logo + text + links fade and glide into place smoothly *while* the screen is shrinking
+    // 2. Surrounding columns glide smoothly into position as the sheet peels back (nrly.co introOffset)
+    tl.fromTo(
+      introOffsetRef.current,
+      { colY: -220 },
+      {
+        colY: 0,
+        duration: 1.38,
+        ease: 'power3.out',
+        onUpdate: () => {
+          if (stageRef.current) {
+            stageRef.current.style.setProperty(
+              '--intro-col-y',
+              `${introOffsetRef.current.colY.toFixed(2)}px`
+            );
+          }
+        },
+      },
+      0.4
+    );
+
+    // 3. Logo + name + bio + links emerge together smoothly while the sheet settles into the card
     tl.to(
       '.ta-card-reveal',
       {
         opacity: 1,
         y: 0,
-        duration: 0.9,
+        duration: 0.96,
         ease: 'power3.out',
-        stagger: 0.06,
+        stagger: 0.075,
         clearProps: 'transform',
       },
-      0.38
+      0.56
     );
 
-    // Float the white ГАЛЕРЕЯ button in right as everything settles
+    // 4. Flat white ГАЛЕРЕЯ button floats up cleanly at the end
     if (dockRef.current) {
       tl.fromTo(
         dockRef.current,
-        { y: 24, opacity: 0 },
+        { y: 20, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.56,
+          duration: 0.58,
           ease: 'power3.out',
           clearProps: 'transform',
         },
-        1.02
+        1.1
       );
     }
 
@@ -278,10 +371,6 @@ export function InfiniteGallery({
       curBlur += (targetBlur - curBlur) * 0.14;
 
       if (stageRef.current) {
-        const introScale = introRef.current.scale;
-        stageRef.current.style.transform =
-          Math.abs(introScale - 1) > 0.0004 ? `scale(${introScale.toFixed(4)})` : 'none';
-
         stageRef.current.style.setProperty('--tile-rx', `${curTileRx.toFixed(3)}deg`);
         stageRef.current.style.setProperty('--tile-ry', `${curTileRy.toFixed(3)}deg`);
         stageRef.current.style.setProperty('--tile-scale', curTileScale.toFixed(4));
@@ -335,7 +424,7 @@ export function InfiniteGallery({
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (lightboxIndex !== null) return;
+      if (lightboxIndex !== null || !introDone) return;
       e.preventDefault();
       const mult = e.deltaMode === 1 ? 28 : 1;
       camRef.current.targetX += e.deltaX * mult * 1.15;
@@ -346,10 +435,10 @@ export function InfiniteGallery({
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [lightboxIndex]);
+  }, [lightboxIndex, introDone]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !introDone) return;
     const target = e.target as HTMLElement;
     if (target.closest('a, button')) return;
 
@@ -507,8 +596,7 @@ export function InfiniteGallery({
         ref={stageRef}
         className="absolute inset-0 will-change-transform"
         style={{
-          transformOrigin: '50% 50%',
-          transform: `scale(${introRef.current.scale.toFixed(4)})`,
+          ['--intro-col-y' as string]: '-220px',
         }}
       >
         <div
@@ -518,13 +606,14 @@ export function InfiniteGallery({
             transform: `translate3d(${viewport.w / 2}px, ${viewport.h / 2}px, 0)`,
           }}
         >
-          {/* Fullscreen #FFD900 intro backdrop sits INSIDE worldRef (z-10):
-              ABOVE surrounding photo tiles (z-1) and BEHIND the real origin yellow card (z-20) */}
+          {/* Exact nrly.co paper-sheet deforming yellow SVG (z-10: above photos z-1, behind origin card content z-20) */}
           {!introDone && (
-            <div
-              ref={yellowBackdropRef}
+            <svg
+              ref={sheetSvgRef}
               aria-hidden="true"
-              className="pointer-events-none absolute bg-[#FFD900]"
+              viewBox="-50 -50 100 100"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute overflow-visible"
               style={{
                 left: '-50vw',
                 top: '-50vh',
@@ -532,17 +621,24 @@ export function InfiniteGallery({
                 height: '100vh',
                 zIndex: 10,
               }}
-            />
+            >
+              <path
+                ref={sheetPathRef}
+                d="M-50,-50 L50,-50 L50,50 L-50,50 Z"
+                fill="#FFD900"
+              />
+            </svg>
           )}
 
           {tiles.map((tile) => {
             const isCenterRing = Math.abs(tile.col) <= 2 && Math.abs(tile.row) <= 1;
+            const hasIntroSlide = !introDone && tile.col !== 0;
 
             if (tile.isBrandCard) {
               return (
                 <article
                   key={tile.key}
-                  className="absolute flex flex-col justify-between bg-[#FFD900] text-[#0B0B0B] will-change-transform"
+                  className="absolute flex flex-col justify-between text-[#0B0B0B] will-change-transform"
                   style={{
                     left: tile.left,
                     top: tile.top,
@@ -551,9 +647,12 @@ export function InfiniteGallery({
                     padding: `${cardPadding}px`,
                     borderRadius: '0px',
                     cursor: 'default',
+                    // During intro, the deforming SVG sheet provides the exact #FFD900 surface of the origin card
+                    backgroundColor: tile.isOriginCard && !introDone ? 'transparent' : '#FFD900',
                     zIndex: tile.isOriginCard && !introDone ? 20 : 2,
-                    transform:
-                      'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
+                    transform: hasIntroSlide
+                      ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
+                      : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                   }}
                 >
                   <img
@@ -635,7 +734,7 @@ export function InfiniteGallery({
                 tabIndex={0}
                 aria-label={photo.alt}
                 onClick={() => {
-                  if (dragRef.current.moved > 8) return;
+                  if (dragRef.current.moved > 8 || !introDone) return;
                   if (tile.photoIndex !== undefined) {
                     setLightboxIndex(tile.photoIndex);
                   }
@@ -656,8 +755,9 @@ export function InfiniteGallery({
                   height: tile.height,
                   borderRadius: '0px',
                   zIndex: 1,
-                  transform:
-                    'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
+                  transform: hasIntroSlide
+                    ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
+                    : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                 }}
               >
                 <img
