@@ -334,8 +334,10 @@ export function InfiniteGallery({
             stageRef.current.style.setProperty('--intro-col-y', '0px');
           }
           if (originContentRef.current) {
-            originContentRef.current.style.transform = '';
-            originContentRef.current.style.opacity = '';
+            // Keep exact GPU identity transform so Chromium never re-rasterizes text on completion,
+            // and keep inline opacity='1' until React commits introDone=true and removes opacity-0.
+            originContentRef.current.style.transform = 'translate3d(0px, 0px, 0)';
+            originContentRef.current.style.opacity = '1';
           }
           setIntroDone(true);
         },
@@ -418,6 +420,13 @@ export function InfiniteGallery({
       tl?.kill();
     };
   }, []);
+
+  // Clean up inline opacity only AFTER React has removed the opacity-0 intro class
+  useEffect(() => {
+    if (introDone && originContentRef.current) {
+      originContentRef.current.style.opacity = '';
+    }
+  }, [introDone]);
 
   // 120 FPS silky camera loop:
   // Smooth damped target->current camera lerp + gentle per-photo kinetic tilt/shift/blur while moving
@@ -730,7 +739,10 @@ export function InfiniteGallery({
 
           {tiles.map((tile) => {
             const isCenterRing = Math.abs(tile.col) <= 2 && Math.abs(tile.row) <= 1;
-            const hasIntroSlide = !introDone && tile.col !== 0;
+            const tileTransform =
+              tile.col !== 0
+                ? 'translate3d(0, var(--intro-col-y, 0px), 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))'
+                : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))';
 
             if (tile.isBrandCard) {
               const isOriginIntro = tile.isOriginCard && !introDone;
@@ -749,11 +761,7 @@ export function InfiniteGallery({
                     // During intro, the deforming SVG sheet provides the exact #FFD900 surface of the origin card
                     backgroundColor: isOriginIntro ? 'transparent' : '#FFD900',
                     zIndex: isOriginIntro ? 20 : 2,
-                    transform: isOriginIntro
-                      ? 'none'
-                      : hasIntroSlide
-                        ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
-                        : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
+                    transform: tileTransform,
                   }}
                 >
                   <div
@@ -865,9 +873,7 @@ export function InfiniteGallery({
                   height: tile.height,
                   borderRadius: '0px',
                   zIndex: 1,
-                  transform: hasIntroSlide
-                    ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
-                    : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
+                  transform: tileTransform,
                 }}
               >
                 <img
