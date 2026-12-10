@@ -176,8 +176,8 @@ export function InfiniteGallery({
   const [cellBounds, setCellBounds] = useState({
     minCol: -4,
     maxCol: 4,
-    minRow: -3,
-    maxRow: 3,
+    minY: -1600,
+    maxY: 1600,
   });
   const [isDragging, setIsDragging] = useState(false);
   const [introDone, setIntroDone] = useState(false);
@@ -476,22 +476,22 @@ export function InfiniteGallery({
         worldRef.current.style.transform = `translate3d(${(-cam.x).toFixed(2)}px, ${(-cam.y).toFixed(2)}px, 0)`;
       }
 
-      // Generous 2.4-cell overscan past all 4 edges so edges stay 100% covered
+      // Generous 2.4-cell overscan past all 4 edges in true world pixels so card columns never leave gaps
       const halfW = viewport.w / 2 + metrics.colStep * 2.4;
       const halfH = viewport.h / 2 + metrics.rowStep * 2.5;
       const minCol = Math.floor((cam.x - halfW) / metrics.colStep);
       const maxCol = Math.ceil((cam.x + halfW) / metrics.colStep);
-      const minRow = Math.floor((cam.y - halfH) / metrics.rowStep);
-      const maxRow = Math.ceil((cam.y + halfH) / metrics.rowStep);
+      const minY = Math.floor((cam.y - halfH) / metrics.rowStep) * metrics.rowStep;
+      const maxY = Math.ceil((cam.y + halfH) / metrics.rowStep) * metrics.rowStep;
 
       const prev = boundsRef.current;
       if (
         minCol !== prev.minCol ||
         maxCol !== prev.maxCol ||
-        minRow !== prev.minRow ||
-        maxRow !== prev.maxRow
+        minY !== prev.minY ||
+        maxY !== prev.maxY
       ) {
-        const next = { minCol, maxCol, minRow, maxRow };
+        const next = { minCol, maxCol, minY, maxY };
         boundsRef.current = next;
         setCellBounds(next);
       }
@@ -592,32 +592,34 @@ export function InfiniteGallery({
       if (hasCards) {
         const rowOffset = getCardRowOffset(col);
         const halfBlockShift = rowOffset === 2 ? Math.round(blockH / 2) : 0;
+        const minBlock =
+          Math.floor((cellBounds.minY - halfBlockShift + cardH / 2) / blockH) - 1;
+        const maxBlock =
+          Math.ceil((cellBounds.maxY - halfBlockShift + cardH / 2) / blockH) + 1;
 
-        for (let row = cellBounds.minRow; row <= cellBounds.maxRow; row++) {
-          const shifted = row - rowOffset;
-          const blockIdx = Math.floor(shifted / 4);
-          const slot = mod(shifted, 4);
+        for (let blockIdx = minBlock; blockIdx <= maxBlock; blockIdx++) {
           const blockBase = Math.round(-cardH / 2 + blockIdx * blockH + halfBlockShift);
 
-          if (slot === 0) {
-            items.push({
-              key: `card:${col}:${row}`,
-              col,
-              row,
-              left,
-              top: blockBase,
-              width: colW,
-              height: cardH,
-              isBrandCard: true,
-              isOriginCard: col === 0 && row === 0,
-            });
-          } else {
+          items.push({
+            key: `card:${col}:${blockIdx}`,
+            col,
+            row: blockIdx * 4,
+            left,
+            top: blockBase,
+            width: colW,
+            height: cardH,
+            isBrandCard: true,
+            isOriginCard: col === 0 && blockIdx === 0,
+          });
+
+          for (let slot = 1; slot <= 3; slot++) {
             const top = blockBase + cardH + gap + (slot - 1) * rowStep;
-            const { photo, index } = getPhotoForCell(col, row);
+            const visualRow = Math.round((top + tileH / 2) / rowStep);
+            const { photo, index } = getPhotoForCell(col, visualRow);
             items.push({
-              key: `${col}:${row}`,
+              key: `p:${col}:${blockIdx}:${slot}`,
               col,
-              row,
+              row: visualRow,
               left,
               top,
               width: colW,
@@ -631,13 +633,16 @@ export function InfiniteGallery({
         }
       } else {
         const stagger = getColStagger(col, tileH);
-        for (let row = cellBounds.minRow; row <= cellBounds.maxRow; row++) {
+        const minRow = Math.floor((cellBounds.minY - stagger + tileH / 2) / rowStep) - 1;
+        const maxRow = Math.ceil((cellBounds.maxY - stagger + tileH / 2) / rowStep) + 1;
+        for (let row = minRow; row <= maxRow; row++) {
           const top = Math.round(row * rowStep - tileH / 2 + stagger);
-          const { photo, index } = getPhotoForCell(col, row);
+          const visualRow = Math.round((top + tileH / 2) / rowStep);
+          const { photo, index } = getPhotoForCell(col, visualRow);
           items.push({
             key: `${col}:${row}`,
             col,
-            row,
+            row: visualRow,
             left,
             top,
             width: colW,
