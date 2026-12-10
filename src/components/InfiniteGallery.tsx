@@ -59,6 +59,22 @@ function computeCardDimensions(w: number, h: number): { colW: number; cardH: num
 }
 
 /**
+ * Exact nrly.co vertex shader activation curve (0 = card slot, 1 = fullscreen).
+ */
+function nrlyLocalProgress(u: number, v: number, uProgress: number): number {
+  const top = 1 - v;
+  const right = u;
+  const bottom = v;
+  const activation = top * 0.333333 + (right * 0.333333 + right * bottom * 0.666666);
+  const start = activation * 0.5;
+
+  // GLSL smoothstep(start, 1.0, uProgress)
+  const raw = (uProgress - start) / (1 - start);
+  const t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+  return t * t * (3 - 2 * t);
+}
+
+/**
  * Exact nrly.co vertex shader deformation math:
  * As uProgress animates 1.0 (fullscreen) -> 0.0 (card slot), each UV point starts moving
  * at a staggered activation time across the diagonal (top-right pulls in first, top-left trails),
@@ -73,16 +89,7 @@ function evalNrlyVertex(
   cardW: number,
   cardH: number
 ): [number, number] {
-  const top = 1 - v;
-  const right = u;
-  const bottom = v;
-  const activation = top * 0.333333 + (right * 0.333333 + right * bottom * 0.666666);
-  const start = activation * 0.5;
-
-  // GLSL smoothstep(start, 1.0, uProgress)
-  const raw = (uProgress - start) / (1 - start);
-  const t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
-  const progress = t * t * (3 - 2 * t);
+  const progress = nrlyLocalProgress(u, v, uProgress);
 
   const scaleX = 1 + (screenW / cardW - 1) * progress;
   const scaleY = 1 + (screenH / cardH - 1) * progress;
@@ -160,6 +167,8 @@ export function InfiniteGallery({
   const worldRef = useRef<HTMLDivElement | null>(null);
   const sheetSvgRef = useRef<SVGSVGElement | null>(null);
   const sheetPathRef = useRef<SVGPathElement | null>(null);
+  const originLogoRef = useRef<HTMLImageElement | null>(null);
+  const originBottomRef = useRef<HTMLDivElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
 
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
@@ -212,17 +221,21 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Exact nrly.co opening choreography (~2.25s):
-  // 1. Airtight fullscreen #FFD900 curtain while center photos finish decoding (max 900ms cap)
-  // 2. Brief calm yellow beat (0.00s -> 0.28s)
-  // 3. Yellow sheet warps diagonally like a flexible leaf/sheet into the card (0.28s -> 2.23s, power3.inOut)
-  // 4. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet (0.52s -> 2.27s)
-  // 5. Card logo, name, bio & links glide smoothly into place *while* the yellow sheet lands (0.82s -> 2.15s)
-  // 6. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks in (1.52s -> 2.20s)
+  // Synchronized nrly.co opening choreography:
+  // 1. From frame 0, fullscreen #FFD900 sheet holds the scaled logo (top-left) and name/bio/links (bottom-left),
+  //    fading them cleanly onto the yellow screen right away while center photos finish decoding
+  // 2. Yellow sheet + logo + text ALL warp, skew, and shrink together along the exact nrly.co diagonal leaf curve (1.95s, power3.inOut)
+  // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet
+  // 4. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks seamlessly into the card
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const { colW, cardH } = computeCardDimensions(w, h);
+    const cardScale = colW / 362;
+    const cardPadding = Math.round(32 * cardScale);
+    const screenPadX = Math.round(Math.max(48, Math.min(w * 0.048, 96)));
+    const screenPadY = Math.round(Math.max(44, Math.min(h * 0.06, 84)));
+    const heroScale = Math.min(1.75, Math.max(1.48, (h / cardH) * 0.85));
 
     const sheetState = { uProgress: 1 };
 
@@ -231,25 +244,76 @@ export function InfiniteGallery({
       sheetSvgRef.current.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     }
 
-    const updateSheet = () => {
-      if (!sheetPathRef.current) return;
-      // Add 4px bleed at fullscreen so subpixel edges never peek before peel starts
-      sheetPathRef.current.setAttribute(
-        'd',
-        buildNrlySheetPath(sheetState.uProgress, w + 4, h + 4, colW, cardH, 24)
-      );
+    const updateSheetAndCopy = () => {
+      const p = sheetState.uProgress;
+
+      if (sheetPathRef.current) {
+        // Add 4px bleed at fullscreen so subpixel edges never peek before peel starts
+        sheetPathRef.current.setAttribute(
+          'd',
+          buildNrlySheetPath(p, w + 4, h + 4, colW, cardH, 24)
+        );
+      }
+
+      // Ride and bend the top-left logo directly along the sheet's curving top-left surface
+      if (originLogoRef.current) {
+        const pTL = nrlyLocalProgress(0, 1, p);
+        const [tlX, tlY] = evalNrlyVertex(0, 1, p, w, h, colW, cardH);
+        const [topNextX, topNextY] = evalNrlyVertex(0.28, 1, p, w, h, colW, cardH);
+        const [leftNextX, leftNextY] = evalNrlyVertex(0, 0.72, p, w, h, colW, cardH);
+
+        const topAngle = (Math.atan2(topNextY - tlY, topNextX - tlX) * 180) / Math.PI;
+        const leftTilt = (Math.atan2(leftNextX - tlX, leftNextY - tlY) * 180) / Math.PI;
+
+        const tx = tlX + colW / 2 + (screenPadX - cardPadding) * pTL;
+        const ty = tlY + cardH / 2 + (screenPadY - cardPadding) * pTL;
+        const sc = 1 + (heroScale - 1) * pTL;
+
+        originLogoRef.current.style.transform =
+          `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) ` +
+          `perspective(1200px) skewY(${(topAngle * 0.72).toFixed(2)}deg) skewX(${(leftTilt * 0.55).toFixed(2)}deg) ` +
+          `scale(${sc.toFixed(4)})`;
+      }
+
+      // Ride and bend the bottom-left name + bio + links along the sheet's curving bottom-left surface
+      if (originBottomRef.current) {
+        const pBL = nrlyLocalProgress(0, 0, p);
+        const [blX, blY] = evalNrlyVertex(0, 0, p, w, h, colW, cardH);
+        const [botNextX, botNextY] = evalNrlyVertex(0.28, 0, p, w, h, colW, cardH);
+        const [leftUpX, leftUpY] = evalNrlyVertex(0, 0.28, p, w, h, colW, cardH);
+
+        const botAngle = (Math.atan2(botNextY - blY, botNextX - blX) * 180) / Math.PI;
+        const leftTilt = (Math.atan2(blX - leftUpX, blY - leftUpY) * 180) / Math.PI;
+
+        const tx = blX + colW / 2 + (screenPadX - cardPadding) * pBL;
+        const ty = blY - cardH / 2 - (screenPadY - cardPadding) * pBL;
+        const sc = 1 + (heroScale - 1) * pBL;
+
+        originBottomRef.current.style.transform =
+          `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) ` +
+          `perspective(1200px) skewY(${(botAngle * 0.62).toFixed(2)}deg) skewX(${(leftTilt * 0.48).toFixed(2)}deg) ` +
+          `scale(${sc.toFixed(4)})`;
+      }
     };
 
-    // Paint initial fullscreen yellow sheet immediately
-    updateSheet();
+    // Place fullscreen yellow sheet + fullscreen-scaled logo & text immediately on frame 0
+    updateSheetAndCopy();
 
-    // Hide card inner elements during initial yellow pause
-    gsap.set('.ta-card-reveal', { opacity: 0, y: -16 });
+    const originEls = [originLogoRef.current, originBottomRef.current].filter(Boolean);
+    const fadeInTween = gsap.fromTo(
+      originEls,
+      { opacity: 0 },
+      {
+        opacity: 1,
+        duration: 0.46,
+        ease: 'power2.out',
+      }
+    );
 
     let cancelled = false;
     let tl: gsap.core.Timeline | null = null;
 
-    const startIntro = () => {
+    const startMorph = () => {
       if (cancelled) return;
 
       tl = gsap.timeline({
@@ -258,20 +322,28 @@ export function InfiniteGallery({
           if (stageRef.current) {
             stageRef.current.style.setProperty('--intro-col-y', '0px');
           }
+          if (originLogoRef.current) {
+            originLogoRef.current.style.transform = '';
+            originLogoRef.current.style.opacity = '';
+          }
+          if (originBottomRef.current) {
+            originBottomRef.current.style.transform = '';
+            originBottomRef.current.style.opacity = '';
+          }
           setIntroDone(true);
         },
       });
 
-      // 1. Deforming yellow paper-sheet pull-in (nrly.co power3.inOut, unhurried 1.95s)
+      // 1. Deforming yellow paper-sheet + attached logo & copy pull-in together (1.95s, power3.inOut)
       tl.to(
         sheetState,
         {
           uProgress: 0,
           duration: 1.95,
           ease: 'power3.inOut',
-          onUpdate: updateSheet,
+          onUpdate: updateSheetAndCopy,
         },
-        0.28
+        0
       );
 
       // 2. Surrounding columns glide smoothly into position as the sheet peels back (nrly.co introOffset)
@@ -291,24 +363,10 @@ export function InfiniteGallery({
             }
           },
         },
-        0.52
+        0.24
       );
 
-      // 3. Logo + name + bio + links emerge together smoothly while the sheet settles into the card
-      tl.to(
-        '.ta-card-reveal',
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.15,
-          ease: 'power3.out',
-          stagger: 0.09,
-          clearProps: 'transform',
-        },
-        0.82
-      );
-
-      // 4. Flat white ГАЛЕРЕЯ button floats up cleanly at the end
+      // 3. Flat white ГАЛЕРЕЯ button floats up cleanly as everything locks in
       if (dockRef.current) {
         tl.fromTo(
           dockRef.current,
@@ -320,12 +378,12 @@ export function InfiniteGallery({
             ease: 'power3.out',
             clearProps: 'transform',
           },
-          1.52
+          1.28
         );
       }
     };
 
-    // Wait briefly for eager center photos to decode behind the yellow curtain (capped at 900ms)
+    // Wait for both: initial fullscreen poster beat (0.52s) AND center photos decoding (max 900ms cap)
     const eagerImgs = Array.from(
       worldRef.current?.querySelectorAll<HTMLImageElement>('img[data-eager="true"]') ?? []
     );
@@ -338,13 +396,17 @@ export function InfiniteGallery({
       });
     };
 
-    const imagesReady = Promise.all(eagerImgs.map(waitImg));
-    const maxCap = new Promise<void>((resolve) => window.setTimeout(resolve, 900));
+    const minBeat = new Promise<void>((resolve) => window.setTimeout(resolve, 520));
+    const imagesReady = Promise.race([
+      Promise.all(eagerImgs.map(waitImg)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
+    ]);
 
-    Promise.race([imagesReady, maxCap]).then(startIntro);
+    Promise.all([minBeat, imagesReady]).then(startMorph);
 
     return () => {
       cancelled = true;
+      fadeInTween.kill();
       tl?.kill();
     };
   }, []);
@@ -663,6 +725,7 @@ export function InfiniteGallery({
             const hasIntroSlide = !introDone && tile.col !== 0;
 
             if (tile.isBrandCard) {
+              const isOriginIntro = tile.isOriginCard && !introDone;
               return (
                 <article
                   key={tile.key}
@@ -676,27 +739,39 @@ export function InfiniteGallery({
                     borderRadius: '0px',
                     cursor: 'default',
                     // During intro, the deforming SVG sheet provides the exact #FFD900 surface of the origin card
-                    backgroundColor: tile.isOriginCard && !introDone ? 'transparent' : '#FFD900',
-                    zIndex: tile.isOriginCard && !introDone ? 20 : 2,
-                    transform: hasIntroSlide
-                      ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
-                      : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
+                    backgroundColor: isOriginIntro ? 'transparent' : '#FFD900',
+                    zIndex: isOriginIntro ? 20 : 2,
+                    transform: isOriginIntro
+                      ? 'none'
+                      : hasIntroSlide
+                        ? 'translate3d(0, var(--intro-col-y, 0px), 0)'
+                        : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                   }}
                 >
                   <img
+                    ref={tile.isOriginCard ? originLogoRef : undefined}
                     src={logoUrl}
                     alt="Terra Arthropoda"
-                    className="ta-card-reveal block flex-none"
-                    style={{ width: logoW, height: logoH, opacity: introDone ? 1 : 0 }}
+                    className={`block flex-none will-change-transform ${isOriginIntro ? 'opacity-0' : ''}`}
+                    style={{
+                      width: logoW,
+                      height: logoH,
+                      transformOrigin: 'left top',
+                    }}
                     draggable={false}
                   />
 
-                  <div className="flex flex-col">
+                  <div
+                    ref={tile.isOriginCard ? originBottomRef : undefined}
+                    className={`flex flex-col will-change-transform ${isOriginIntro ? 'opacity-0' : ''}`}
+                    style={{
+                      transformOrigin: 'left bottom',
+                    }}
+                  >
                     <div
-                      className="ta-card-reveal flex flex-col"
+                      className="flex flex-col"
                       style={{
                         gap: `${Math.round(10 * cardScale)}px`,
-                        opacity: introDone ? 1 : 0,
                       }}
                     >
                       <h1
@@ -724,11 +799,10 @@ export function InfiniteGallery({
                     </div>
 
                     <nav
-                      className="ta-card-reveal flex items-center"
+                      className="flex items-center"
                       style={{
                         marginTop: `${linksMt}px`,
                         gap: `${linksGap}px`,
-                        opacity: introDone ? 1 : 0,
                       }}
                       aria-label="Навигация"
                     >
