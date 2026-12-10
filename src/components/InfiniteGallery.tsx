@@ -47,6 +47,14 @@ function getCardRowOffset(col: number): number {
 }
 
 /**
+ * Balanced desktop column width:
+ * ~360px on 1440x900, ~410px on 1920x1080, ~530px on 2560x1280 (~4.8 columns across, card ~42% viewport height).
+ */
+function computeColWidth(w: number, h: number): number {
+  return Math.round(Math.max(356, Math.min(w * 0.21, h * 0.44)));
+}
+
+/**
  * Coprime modular stride (5, 11) over 24 photos guarantees zero repeats
  * within any 6x3 viewport window across the entire infinite plane.
  */
@@ -74,7 +82,7 @@ export function InfiniteGallery({
   gearUrl,
 }: InfiniteGalleryProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const stage3DRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const curtainLogoRef = useRef<HTMLImageElement | null>(null);
@@ -85,8 +93,8 @@ export function InfiniteGallery({
     h: typeof window !== 'undefined' ? window.innerHeight : 900,
   }));
   const [cellBounds, setCellBounds] = useState({
-    minCol: -3,
-    maxCol: 3,
+    minCol: -4,
+    maxCol: 4,
     minRow: -3,
     maxRow: 3,
   });
@@ -94,9 +102,9 @@ export function InfiniteGallery({
   const [introDone, setIntroDone] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  // Camera, inertia & 3D volumetric motion state (mutated at 120 FPS outside React)
+  // Camera & per-photo 3D kinetic motion refs (mutated at 120 FPS outside React)
   const camRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
-  const introZoomRef = useRef({ scale: 1.32, z: 90 });
+  const introZoomRef = useRef({ scale: 1.28 });
   const dragRef = useRef({
     active: false,
     pointerId: -1,
@@ -106,12 +114,11 @@ export function InfiniteGallery({
   });
   const boundsRef = useRef(cellBounds);
 
-  // Viewport-proportional desktop sizing (~3.7–4.2 lush columns on any desktop monitor 1440px–4K)
   const metrics = useMemo(() => {
-    const colW = Math.round(Math.max(384, Math.min(viewport.w * 0.272, viewport.h * 0.56)));
+    const colW = computeColWidth(viewport.w, viewport.h);
     const tileH = Math.round((colW * 2) / 3);
     const cardSize = colW; // 1:1 branded yellow card
-    const gap = Math.round(Math.max(12, Math.min(18, colW * 0.03)));
+    const gap = Math.round(Math.max(12, Math.min(16, colW * 0.032)));
     const colStep = colW + gap;
     const rowStep = tileH + gap;
     const blockH = cardSize + 3 * tileH + 4 * gap;
@@ -119,7 +126,6 @@ export function InfiniteGallery({
     return { colW, tileH, cardSize, gap, colStep, rowStep, blockH, cardScale };
   }, [viewport.w, viewport.h]);
 
-  // Keep viewport synced on resize
   useEffect(() => {
     const updateSize = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
@@ -133,7 +139,7 @@ export function InfiniteGallery({
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const colW = Math.round(Math.max(384, Math.min(w * 0.272, h * 0.56)));
+    const colW = computeColWidth(w, h);
     const insetX = Math.max(0, (w - colW) / 2);
     const insetY = Math.max(0, (h - colW) / 2);
 
@@ -153,46 +159,43 @@ export function InfiniteGallery({
     if (curtainLogoRef.current) {
       tl.fromTo(
         curtainLogoRef.current,
-        { opacity: 0, scale: 1.08 },
-        { opacity: 1, scale: 1, duration: 0.34, ease: 'power3.out' },
+        { opacity: 0, scale: 1.07 },
+        { opacity: 1, scale: 1, duration: 0.32, ease: 'power3.out' },
         0
       );
       tl.to(
         curtainLogoRef.current,
-        { opacity: 0, scale: 0.9, duration: 0.32, ease: 'power2.in' },
-        0.48
+        { opacity: 0, scale: 0.92, duration: 0.3, ease: 'power2.in' },
+        0.46
       );
     }
 
-    // Shrink fullscreen yellow curtain straight into the exact center 1:1 card rectangle
     if (curtainRef.current) {
       tl.to(
         curtainRef.current,
         {
           clipPath: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`,
-          duration: 1.05,
+          duration: 1.02,
           ease: 'expo.inOut',
         },
-        0.26
+        0.24
       );
       tl.to(
         curtainRef.current,
         {
           opacity: 0,
-          duration: 0.28,
+          duration: 0.26,
           ease: 'power2.out',
         },
-        1.16
+        1.14
       );
     }
 
-    // Simultaneously pull the 3D gallery camera back into its crisp resting plane
     tl.to(
       introZoomRef.current,
       {
         scale: 1,
-        z: 0,
-        duration: 1.18,
+        duration: 1.15,
         ease: 'expo.inOut',
       },
       0.22
@@ -201,8 +204,8 @@ export function InfiniteGallery({
     if (dockRef.current) {
       tl.fromTo(
         dockRef.current,
-        { y: 34, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform' },
+        { y: 30, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform' },
         0.92
       );
     }
@@ -212,14 +215,17 @@ export function InfiniteGallery({
     };
   }, []);
 
-  // 120 FPS animation loop: momentum inertia, 3D volumetric perspective/tilt/Z-pull, inner photo parallax & virtualization
+  // 120 FPS animation loop:
+  // Outer viewport edges stay 100% locked edge-to-edge (ZERO white strips!),
+  // while individual photos get volumetric 3D tilt, depth breathing, column wave lag & inner window parallax!
   useEffect(() => {
     let rafId = 0;
-    let curTiltX = 0;
-    let curTiltY = 0;
-    let curPullZ = 0;
-    let curShiftX = 0;
-    let curShiftY = 0;
+    let curTileRx = 0;
+    let curTileRy = 0;
+    let curTileScale = 1;
+    let curImgX = 0;
+    let curImgY = 0;
+    let curColLag = 0;
 
     const tick = () => {
       const cam = camRef.current;
@@ -236,29 +242,35 @@ export function InfiniteGallery({
 
       const speed = Math.hypot(cam.vx, cam.vy);
 
-      // Volumetric 3D response: wall pulls back in Z-space and tilts dynamically into drag velocity
-      const targetPullZ = (dragging ? -56 : 0) - Math.min(speed * 1.45, 72);
-      const targetTiltY = Math.max(-8.5, Math.min(8.5, -cam.vx * 0.21));
-      const targetTiltX = Math.max(-8.5, Math.min(8.5, cam.vy * 0.21));
-      const targetShiftX = Math.max(-14, Math.min(14, cam.vx * 0.38));
-      const targetShiftY = Math.max(-14, Math.min(14, cam.vy * 0.38));
+      // Per-photo volumetric 3D tilt & kinetic depth (zero movement of the outer viewport frame!)
+      const targetTileRy = Math.max(-10, Math.min(10, -cam.vx * 0.28));
+      const targetTileRx = Math.max(-10, Math.min(10, cam.vy * 0.28));
+      const targetTileScale = 1 - Math.min(speed * 0.0012, 0.042) - (dragging ? 0.012 : 0);
+      const targetImgX = Math.max(-18, Math.min(18, cam.vx * 0.52));
+      const targetImgY = Math.max(-18, Math.min(18, cam.vy * 0.52));
+      const targetColLag = Math.max(-16, Math.min(16, cam.vy * 0.36));
 
-      curPullZ += (targetPullZ - curPullZ) * 0.12;
-      curTiltX += (targetTiltX - curTiltX) * 0.12;
-      curTiltY += (targetTiltY - curTiltY) * 0.12;
-      curShiftX += (targetShiftX - curShiftX) * 0.14;
-      curShiftY += (targetShiftY - curShiftY) * 0.14;
+      curTileRx += (targetTileRx - curTileRx) * 0.13;
+      curTileRy += (targetTileRy - curTileRy) * 0.13;
+      curTileScale += (targetTileScale - curTileScale) * 0.13;
+      curImgX += (targetImgX - curImgX) * 0.14;
+      curImgY += (targetImgY - curImgY) * 0.14;
+      curColLag += (targetColLag - curColLag) * 0.12;
 
-      const introScale = introZoomRef.current.scale;
-      const introZ = introZoomRef.current.z;
+      if (stageRef.current) {
+        const introScale = introZoomRef.current.scale;
+        stageRef.current.style.transform =
+          Math.abs(introScale - 1) > 0.0005 ? `scale(${introScale.toFixed(4)})` : 'none';
 
-      if (stage3DRef.current) {
-        const totalZ = curPullZ + introZ;
-        stage3DRef.current.style.transform = `translate3d(0, 0, ${totalZ.toFixed(2)}px) rotateX(${curTiltX.toFixed(3)}deg) rotateY(${curTiltY.toFixed(3)}deg) scale(${introScale.toFixed(4)})`;
-        stage3DRef.current.style.setProperty('--pan-img-x', `${curShiftX.toFixed(2)}px`);
-        stage3DRef.current.style.setProperty('--pan-img-y', `${curShiftY.toFixed(2)}px`);
-        const imgZoom = 1.055 + Math.min(speed * 0.0012, 0.045);
-        stage3DRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
+        stageRef.current.style.setProperty('--tile-rx', `${curTileRx.toFixed(3)}deg`);
+        stageRef.current.style.setProperty('--tile-ry', `${curTileRy.toFixed(3)}deg`);
+        stageRef.current.style.setProperty('--tile-scale', curTileScale.toFixed(4));
+        stageRef.current.style.setProperty('--pan-img-x', `${curImgX.toFixed(2)}px`);
+        stageRef.current.style.setProperty('--pan-img-y', `${curImgY.toFixed(2)}px`);
+        stageRef.current.style.setProperty('--col-lag-a', `${curColLag.toFixed(2)}px`);
+        stageRef.current.style.setProperty('--col-lag-b', `${(-curColLag * 0.65).toFixed(2)}px`);
+        const imgZoom = 1.075 + Math.min(speed * 0.0014, 0.055);
+        stageRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
       }
 
       if (worldRef.current) {
@@ -267,9 +279,9 @@ export function InfiniteGallery({
         worldRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
       }
 
-      // Compute visible cell window with generous overscan for 3D tilt edges
-      const halfW = viewport.w / 2 + metrics.colStep * 1.7;
-      const halfH = viewport.h / 2 + metrics.rowStep * 1.9;
+      // Generous 2.4-cell overscan past all 4 edges so edges are ALWAYS 100% covered
+      const halfW = viewport.w / 2 + metrics.colStep * 2.4;
+      const halfH = viewport.h / 2 + metrics.rowStep * 2.5;
       const minCol = Math.floor((cam.x - halfW) / metrics.colStep);
       const maxCol = Math.ceil((cam.x + halfW) / metrics.colStep);
       const minRow = Math.floor((cam.y - halfH) / metrics.rowStep);
@@ -311,7 +323,6 @@ export function InfiniteGallery({
     return () => el.removeEventListener('wheel', onWheel);
   }, [lightboxIndex, introDone]);
 
-  // Pointer drag with inertia throw
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !introDone) return;
     const target = e.target as HTMLElement;
@@ -361,6 +372,7 @@ export function InfiniteGallery({
   const tiles = useMemo(() => {
     const items: Array<{
       key: string;
+      col: number;
       left: number;
       top: number;
       width: number;
@@ -389,6 +401,7 @@ export function InfiniteGallery({
           if (slot === 0) {
             items.push({
               key: `card:${col}:${row}`,
+              col,
               left,
               top: blockBase,
               width: colW,
@@ -400,6 +413,7 @@ export function InfiniteGallery({
             const { photo, index } = getPhotoForCell(col, row);
             items.push({
               key: `${col}:${row}`,
+              col,
               left,
               top,
               width: colW,
@@ -417,6 +431,7 @@ export function InfiniteGallery({
           const { photo, index } = getPhotoForCell(col, row);
           items.push({
             key: `${col}:${row}`,
+            col,
             left,
             top,
             width: colW,
@@ -436,9 +451,9 @@ export function InfiniteGallery({
   const cardPadding = Math.round(32 * cardScale);
   const logoW = Math.round(150 * cardScale);
   const logoH = Math.round(35 * cardScale);
-  const nameSize = Math.round(21.5 * cardScale);
-  const bioSize = Math.round(14.2 * cardScale);
-  const linkSize = Math.round(12.6 * cardScale);
+  const nameSize = Math.round(21 * cardScale);
+  const bioSize = Math.round(14 * cardScale);
+  const linkSize = Math.round(12.2 * cardScale);
   const linksGap = Math.round(24 * cardScale);
   const linksMt = Math.round(26 * cardScale);
 
@@ -452,21 +467,14 @@ export function InfiniteGallery({
       className={`relative h-[100svh] w-screen overflow-hidden bg-[#FFFFFF] select-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
-      style={{
-        touchAction: 'none',
-        perspective: '1350px',
-        perspectiveOrigin: '50% 50%',
-      }}
+      style={{ touchAction: 'none' }}
     >
-      {/* 3D Perspective Stage (tagged for Glisse Liquid Glass refraction) */}
+      {/* Edge-locked viewport backdrop (outer edges NEVER pull away from screen!) */}
       <div
-        ref={stage3DRef}
+        ref={stageRef}
         data-glisse-backdrop
         className="absolute inset-0 will-change-transform"
-        style={{
-          transformStyle: 'preserve-3d',
-          transformOrigin: '50% 50%',
-        }}
+        style={{ transformOrigin: '50% 50%' }}
       >
         <div
           ref={worldRef}
@@ -476,11 +484,13 @@ export function InfiniteGallery({
           }}
         >
           {tiles.map((tile) => {
+            const lagVar = mod(tile.col, 2) === 0 ? 'var(--col-lag-a, 0px)' : 'var(--col-lag-b, 0px)';
+
             if (tile.isBrandCard) {
               return (
                 <article
                   key={tile.key}
-                  className="absolute flex flex-col justify-between bg-[#FFD900] text-[#0B0B0B]"
+                  className="absolute flex flex-col justify-between bg-[#FFD900] text-[#0B0B0B] will-change-transform"
                   style={{
                     left: tile.left,
                     top: tile.top,
@@ -489,6 +499,7 @@ export function InfiniteGallery({
                     padding: `${cardPadding}px`,
                     borderRadius: '0px',
                     cursor: 'default',
+                    transform: `translate3d(0, ${lagVar}, 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))`,
                   }}
                 >
                   <img
@@ -573,13 +584,14 @@ export function InfiniteGallery({
                     }
                   }
                 }}
-                className="group absolute overflow-hidden bg-[#F4F4F4]"
+                className="group absolute overflow-hidden bg-[#F4F4F4] will-change-transform"
                 style={{
                   left: tile.left,
                   top: tile.top,
                   width: tile.width,
                   height: tile.height,
                   borderRadius: '0px',
+                  transform: `translate3d(0, ${lagVar}, 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))`,
                 }}
               >
                 <img
@@ -592,7 +604,7 @@ export function InfiniteGallery({
                   className="h-full w-full object-cover will-change-transform"
                   style={{
                     transform:
-                      'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.055))',
+                      'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.075))',
                     ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
                   }}
                 />
@@ -615,7 +627,7 @@ export function InfiniteGallery({
             alt=""
             className="block select-none"
             style={{
-              width: 'clamp(220px, 22vw, 340px)',
+              width: 'clamp(200px, 19vw, 300px)',
               height: 'auto',
             }}
             draggable={false}
@@ -623,13 +635,13 @@ export function InfiniteGallery({
         </div>
       )}
 
-      {/* Bottom Floating Glisse Liquid Glass Gallery Pill (no "В центр" button — card repeats naturally) */}
+      {/* Bottom Floating Translucent Milky-White Glisse Liquid Glass Pill */}
       <div ref={dockRef} className="ta-glass-dock">
         <LiquidGlassPill
           label="Галерея"
           href={galleryUrl}
           icon="none"
-          variant="clear"
+          variant="regular"
           backdrop="photo"
         />
       </div>

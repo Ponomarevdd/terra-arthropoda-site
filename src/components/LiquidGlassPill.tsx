@@ -6,15 +6,17 @@ import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons';
 export type PillIcon = 'none' | 'back' | 'close';
 
 /**
- * Custom Liquid Glass optical profile matching the user's Glisse tuning:
- * Depth 0.55 · Bend 1.70 · Dispersion 1.40 · Zoom 1.29 · Frost 2.0
+ * Translucent milky-white Liquid Glass profile:
+ * Optical refraction (Depth 0.55 · Bend 1.70 · Dispersion 1.40 · Zoom 1.29)
+ * + elevated frost (--lg-blur: 10px) so the white glass is clearly legible yet translucent.
  */
 const LIQUID_GLASS_VARS = {
   '--lg-glass-depth': '0.55',
   '--lg-glass-bend': '1.7',
   '--lg-glass-dispersion': '1.4',
   '--lg-glass-zoom': '1.29',
-  '--lg-blur': '2px',
+  '--lg-blur': '10px',
+  '--lg-gain': '1.08',
   borderRadius: 999,
   display: 'inline-flex',
   alignItems: 'center',
@@ -27,10 +29,6 @@ interface LiquidGlassPillProps {
   onClick?: () => void;
   icon?: PillIcon;
   variant?: 'clear' | 'regular';
-  /**
-   * "photo" sits over vivid photography (clearer dark-smoke tint);
-   * "white" sits over pure white pages (slightly deeper smoke tint so crisp white text pops).
-   */
   backdrop?: 'photo' | 'white';
   tint?: string;
   className?: string;
@@ -42,7 +40,7 @@ export function LiquidGlassPill({
   href,
   onClick,
   icon = 'none',
-  variant = 'clear',
+  variant = 'regular',
   backdrop = 'photo',
   tint,
   className = '',
@@ -58,8 +56,8 @@ export function LiquidGlassPill({
   const resolvedTint =
     tint ??
     (backdrop === 'white'
-      ? 'rgba(14, 14, 16, 0.50)'
-      : 'rgba(14, 14, 16, 0.28)');
+      ? 'rgba(244, 244, 247, 0.78)'
+      : 'rgba(255, 255, 255, 0.58)');
 
   const content = (
     <>
@@ -73,7 +71,7 @@ export function LiquidGlassPill({
       variant={variant}
       interactive
       tint={resolvedTint}
-      className={`ta-liquid-glass ${className}`}
+      className={`ta-liquid-glass ${backdrop === 'white' ? 'is-on-white' : ''} ${className}`}
       style={LIQUID_GLASS_VARS}
     >
       {href ? (
@@ -116,10 +114,10 @@ export function LiquidGlassCircleButton({
 }: LiquidGlassCircleButtonProps) {
   return (
     <Glass
-      variant="clear"
+      variant="regular"
       interactive
-      tint="rgba(14, 14, 16, 0.44)"
-      className={`ta-liquid-glass ${className}`}
+      tint="rgba(244, 244, 247, 0.78)"
+      className={`ta-liquid-glass is-on-white ${className}`}
       style={{
         ...LIQUID_GLASS_VARS,
         ...style,
@@ -149,14 +147,11 @@ interface FloatingGlassDockProps {
   backdrop?: 'photo' | 'white';
 }
 
-/**
- * Standalone floating dock island for Astro pages (About, Gear).
- */
 export function FloatingGlassDock({
   label,
   href,
   icon = 'back',
-  variant = 'clear',
+  variant = 'regular',
   backdrop = 'white',
 }: FloatingGlassDockProps) {
   return (

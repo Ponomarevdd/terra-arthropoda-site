@@ -158,7 +158,7 @@ export function PhotoLightbox({
           label="Закрыть"
           icon="close"
           onClick={onClose}
-          variant="clear"
+          variant="regular"
           backdrop="white"
         />
       </div>

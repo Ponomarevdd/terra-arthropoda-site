@@ -163,17 +163,17 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
         aria-label="Текущая локация"
         className="absolute z-10 flex flex-col"
         style={{
-          left: 'clamp(44px, 3.6vw, 80px)',
-          bottom: 'clamp(112px, 9.5vh, 152px)',
-          maxWidth: 'clamp(780px, 58vw, 1080px)',
-          gap: 'clamp(24px, 2vw, 34px)',
+          left: 'clamp(44px, 3.2vw, 68px)',
+          bottom: 'clamp(108px, 8.8vh, 138px)',
+          maxWidth: 'clamp(760px, 54vw, 960px)',
+          gap: 'clamp(22px, 1.8vw, 30px)',
         }}
       >
         <div ref={heroCopyRef} className="flex flex-col gap-3">
           <h1
             className="m-0 font-bold text-[#FFFFFF]"
             style={{
-              fontSize: 'clamp(68px, 5.1vw, 96px)',
+              fontSize: 'clamp(64px, 4.4vw, 84px)',
               lineHeight: 0.98,
               letterSpacing: '-0.03em',
             }}
@@ -183,10 +183,10 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
           <p
             className="m-0 font-normal"
             style={{
-              fontSize: 'clamp(16px, 1.15vw, 20px)',
+              fontSize: 'clamp(15px, 1.02vw, 18px)',
               lineHeight: 1.45,
               color: 'rgba(255, 255, 255, 0.90)',
-              maxWidth: 'clamp(500px, 36vw, 660px)',
+              maxWidth: 'clamp(480px, 34vw, 580px)',
             }}
           >
             {active.description}
@@ -200,7 +200,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
               href={projectHref}
               className="group relative block overflow-hidden bg-white/10"
               style={{
-                width: 'clamp(168px, 12vw, 232px)',
+                width: 'clamp(152px, 10.6vw, 198px)',
                 aspectRatio: '3 / 2',
                 borderRadius: '0px',
               }}
@@ -218,7 +218,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
             href={projectHref}
             className="group flex flex-col justify-end bg-[#FFD900] text-[#0B0B0B] transition-colors duration-200 hover:bg-[#ffe133]"
             style={{
-              width: 'clamp(168px, 12vw, 232px)',
+              width: 'clamp(152px, 10.6vw, 198px)',
               aspectRatio: '3 / 2',
               padding: 'clamp(16px, 1.25vw, 22px)',
               borderRadius: '0px',
@@ -294,7 +294,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
           label="Закрыть"
           href={homeUrl}
           icon="close"
-          variant="clear"
+          variant="regular"
           backdrop="photo"
         />
       </div>

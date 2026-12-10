@@ -81,7 +81,7 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
         <h1
           className="prj-head-anim m-0 font-bold text-[#0B0B0B]"
           style={{
-            fontSize: 'clamp(52px, 3.8vw, 72px)',
+            fontSize: 'clamp(48px, 3.3vw, 62px)',
             lineHeight: 1.02,
             letterSpacing: '-0.03em',
           }}
@@ -91,7 +91,7 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
         <p
           className="prj-head-anim m-0 font-normal"
           style={{
-            fontSize: 'clamp(16px, 1.15vw, 20px)',
+            fontSize: 'clamp(15px, 1.02vw, 18px)',
             lineHeight: 1.45,
             color: 'rgba(11, 11, 11, 0.64)',
             maxWidth: 'clamp(720px, 50vw, 940px)',
@@ -147,7 +147,7 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
             label="Назад"
             href={backUrl}
             icon="back"
-            variant="clear"
+            variant="regular"
             backdrop="photo"
           />
         </div>
