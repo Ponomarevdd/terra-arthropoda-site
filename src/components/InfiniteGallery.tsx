@@ -59,6 +59,30 @@ function computeCardDimensions(w: number, h: number): { colW: number; cardH: num
 }
 
 /**
+ * Smooth asymmetric ease: gentle takeoff, unhurried mid-glide, and a long
+ * velvety deceleration tail so the yellow sheet brakes softly into the card.
+ * Equivalent to cubic-bezier(0.28, 0.0, 0.12, 1.0).
+ */
+function easeSoftBrake(x: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const x1 = 0.28;
+  const x2 = 0.12;
+  const sampleX = (t: number) =>
+    3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t;
+  const sampleY = (t: number) => 3 * (1 - t) * t * t + t * t * t;
+
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (sampleX(mid) < x) lo = mid;
+    else hi = mid;
+  }
+  return sampleY((lo + hi) * 0.5);
+}
+
+/**
  * Exact nrly.co vertex shader activation curve (0 = card slot, 1 = fullscreen).
  */
 function nrlyLocalProgress(u: number, v: number, uProgress: number): number {
@@ -224,7 +248,7 @@ export function InfiniteGallery({
   // 1. From frame 0, fullscreen #FFD900 sheet displays the scaled-up card composition right in the center,
   //    fading it in cleanly while center photos finish decoding
   // 2. Yellow sheet + centered logo/name/bio/links ALL warp, skew, and shrink together along the nrly.co
-  //    diagonal leaf curve (1.95s, power3.inOut) back into the exact center card
+  //    diagonal leaf curve (2.85s, soft brake) back into the exact center card
   // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet
   // 4. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks seamlessly into place
   useEffect(() => {
@@ -281,6 +305,7 @@ export function InfiniteGallery({
     };
 
     // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0
+    // (copy stays hidden during the initial 0.36s pure-yellow beat, then fades in smoothly)
     updateSheetAndCopy();
 
     const fadeInTween = originContentRef.current
@@ -289,7 +314,8 @@ export function InfiniteGallery({
           { opacity: 0 },
           {
             opacity: 1,
-            duration: 0.46,
+            duration: 0.62,
+            delay: 0.36,
             ease: 'power2.out',
           }
         )
@@ -315,26 +341,26 @@ export function InfiniteGallery({
         },
       });
 
-      // 1. Deforming yellow paper-sheet + centered logo & copy pull-in together (1.95s, power3.inOut)
+      // 1. Unhurried yellow paper-sheet + centered logo & copy morph (2.85s with soft braking tail)
       tl.to(
         sheetState,
         {
           uProgress: 0,
-          duration: 1.95,
-          ease: 'power3.inOut',
+          duration: 2.85,
+          ease: easeSoftBrake,
           onUpdate: updateSheetAndCopy,
         },
         0
       );
 
-      // 2. Surrounding columns glide smoothly into position as the sheet peels back (nrly.co introOffset)
+      // 2. Surrounding columns glide smoothly into position with matching soft deceleration
       tl.fromTo(
         introOffsetRef.current,
         { colY: -220 },
         {
           colY: 0,
-          duration: 1.75,
-          ease: 'power3.out',
+          duration: 2.55,
+          ease: 'power4.out',
           onUpdate: () => {
             if (stageRef.current) {
               stageRef.current.style.setProperty(
@@ -344,10 +370,10 @@ export function InfiniteGallery({
             }
           },
         },
-        0.24
+        0.32
       );
 
-      // 3. Flat white ГАЛЕРЕЯ button floats up cleanly as everything locks in
+      // 3. Flat white ГАЛЕРЕЯ button floats up cleanly as the card brakes into place
       if (dockRef.current) {
         tl.fromTo(
           dockRef.current,
@@ -355,16 +381,17 @@ export function InfiniteGallery({
           {
             y: 0,
             opacity: 1,
-            duration: 0.68,
+            duration: 0.9,
             ease: 'power3.out',
             clearProps: 'transform',
           },
-          1.28
+          1.85
         );
       }
     };
 
-    // Wait for both: initial fullscreen poster beat (0.52s) AND center photos decoding (max 900ms cap)
+    // Wait for pure-yellow beat (0.36s) + copy fade-in (0.62s) + calm pause (0.34s) = 1.32s,
+    // while center photos decode behind the yellow cover (capped at 1.45s)
     const eagerImgs = Array.from(
       worldRef.current?.querySelectorAll<HTMLImageElement>('img[data-eager="true"]') ?? []
     );
@@ -377,10 +404,10 @@ export function InfiniteGallery({
       });
     };
 
-    const minBeat = new Promise<void>((resolve) => window.setTimeout(resolve, 520));
+    const minBeat = new Promise<void>((resolve) => window.setTimeout(resolve, 1320));
     const imagesReady = Promise.race([
       Promise.all(eagerImgs.map(waitImg)),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 900)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1450)),
     ]);
 
     Promise.all([minBeat, imagesReady]).then(startMorph);
