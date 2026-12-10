@@ -152,7 +152,7 @@ img {
   gap: 12px;
 }
 
-/* Crisp solid white pill button with near-black inverted hover */
+/* Crisp flat solid white pill button (no shadow) with near-black inverted hover */
 .ta-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -162,7 +162,7 @@ img {
   padding: 0 clamp(30px, 2.3vw, 42px);
   border-radius: var(--radius-pill);
   background: #ffffff;
-  border: 1px solid rgba(11, 11, 11, 0.10);
+  border: 1px solid rgba(11, 11, 11, 0.12);
   color: #161616;
   font-family: var(--font-nav);
   font-size: clamp(13.5px, 0.92vw, 15.5px);
@@ -172,15 +172,12 @@ img {
   text-transform: uppercase;
   white-space: nowrap;
   user-select: none;
-  box-shadow:
-    0 12px 32px rgba(11, 11, 11, 0.16),
-    0 2px 6px rgba(11, 11, 11, 0.08);
+  box-shadow: none;
   transition:
     background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
     color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ta-pill-btn:hover,
@@ -189,9 +186,7 @@ img {
   border-color: var(--near-black);
   color: #ffffff;
   transform: translateY(-1px);
-  box-shadow:
-    0 16px 38px rgba(11, 11, 11, 0.26),
-    0 4px 10px rgba(11, 11, 11, 0.12);
+  box-shadow: none;
 }
 
 .ta-pill-btn:active {
@@ -215,7 +210,7 @@ img {
   transform: rotate(90deg) translateY(-0.5px);
 }
 
-/* Crisp solid white circular button (Lightbox prev/next) with near-black inverted hover */
+/* Crisp flat solid white circular button (Lightbox prev/next, no shadow) with near-black hover */
 .ta-circle-btn {
   display: inline-flex;
   align-items: center;
@@ -224,18 +219,15 @@ img {
   height: clamp(56px, 3.7vw, 66px);
   border-radius: var(--radius-pill);
   background: #ffffff;
-  border: 1px solid rgba(11, 11, 11, 0.11);
+  border: 1px solid rgba(11, 11, 11, 0.12);
   color: #161616;
   user-select: none;
-  box-shadow:
-    0 10px 28px rgba(11, 11, 11, 0.12),
-    0 2px 6px rgba(11, 11, 11, 0.06);
+  box-shadow: none;
   transition:
     background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
     color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ta-circle-btn:hover,
@@ -244,9 +236,7 @@ img {
   border-color: var(--near-black);
   color: #ffffff;
   transform: translateY(-1px);
-  box-shadow:
-    0 14px 34px rgba(11, 11, 11, 0.24),
-    0 3px 8px rgba(11, 11, 11, 0.10);
+  box-shadow: none;
 }
 
 .ta-circle-btn:active {
