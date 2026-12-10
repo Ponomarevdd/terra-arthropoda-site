@@ -29,6 +29,15 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Cache optimized images
+        uses: actions/cache@v4
+        with:
+          path: public/images
+          key: terra-images-v1-${{ hashFiles('scripts/image-manifest.json') }}
+
+      - name: Download and optimize images
+        run: npm run images
+
       - name: Build Astro site
         env:
           SITE_URL: https://ponomarevdd.github.io

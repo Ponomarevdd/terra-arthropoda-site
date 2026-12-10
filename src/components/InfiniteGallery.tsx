@@ -761,9 +761,8 @@ export function InfiniteGallery({
                 }}
               >
                 <img
-                  src={photo.src}
+                  src={photo.thumb ?? photo.src}
                   alt={photo.alt}
-                  crossOrigin="anonymous"
                   loading={isCenterRing ? 'eager' : 'lazy'}
                   decoding="async"
                   draggable={false}

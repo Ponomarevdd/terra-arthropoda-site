@@ -1,6 +1,9 @@
+import { withBase } from '../utils/paths';
+
 export interface MacroPhoto {
   id: string;
   src: string;
+  thumb?: string;
   alt: string;
   orientation: 'land' | 'port';
   objectPosition?: string;
@@ -18,156 +21,55 @@ export interface LocationCollection {
   photos: MacroPhoto[];
 }
 
+const photoFull = (slug: string): string => withBase(`/images/photos/${slug}.webp`);
+const photoThumb = (slug: string): string => withBase(`/images/photos/${slug}-sm.webp`);
+
+function makePhoto(
+  id: string,
+  slug: string,
+  alt: string,
+  orientation: 'land' | 'port',
+  objectPosition?: string
+): MacroPhoto {
+  return {
+    id,
+    src: photoFull(slug),
+    thumb: photoThumb(slug),
+    alt,
+    orientation,
+    ...(objectPosition ? { objectPosition } : {}),
+  };
+}
+
 /**
  * Colorful 3:2 macro photos for the infinite 2D homepage canvas
  * (exact featured shots from the finalized Terra Arthropoda layout + curated colorful frames).
  */
 export const HOME_INFINITE_PHOTOS: MacroPhoto[] = [
-  {
-    id: 'home-spider-gold',
-    src: 'https://doop.design/a/LxAoeHJtdR.jpg',
-    alt: 'Паук на золотом листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-tiger-beetle',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdkhsrdVmCu6M/tFf_OXTAlOQ-e3HyVNYYZYIzWFlNRvGi/qxLwEDoSDL9HY8RnhY9ufA.jpg',
-    alt: 'Изумрудный жук-скакун крупным планом',
-    orientation: 'land',
-  },
-  {
-    id: 'home-weevil-pink',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmmHT4tJib3z/R7s4zU8O7qpCw5SQ4PDY4hTANdwQcj3t/2S-anuawUMi-g8M7ZJflWg.jpg',
-    alt: 'Долгоносик на розовом цветке',
-    orientation: 'land',
-  },
-  {
-    id: 'home-cetonia-leaf',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdt0HkWLb_uMT/6rdU1S9M2zLIYO9j5RA205OU89_C6yBA/NR3no_vWCCXDdpEjF72HXQ.jpg',
-    alt: 'Изумрудная бронзовка на листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-weevil-scarlet',
-    src: 'https://doop.design/a/z3Y5oSgukE.jpg',
-    alt: 'Долгоносик на алом лепестке цветка',
-    orientation: 'land',
-  },
-  {
-    id: 'home-bee-yellow',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdu3XZDgQtCfV/sDe796AkBxCupZavvLaN-x1Ohvr7rkUm/Z1WZVVYDxQch5DJOos5hbw.jpg',
-    alt: 'Пчела в жёлтых цветах',
-    orientation: 'land',
-  },
-  {
-    id: 'home-longhorn-sky',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiHijlNahu2T/sZNGd79zunnDY699FXn-9n2k4uMCnXs2/I4x5eeRGa0W9V0Ku3bjEkg.jpg',
-    alt: 'Жук-усач на фоне неба',
-    orientation: 'land',
-  },
-  {
-    id: 'home-weevils-green',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgRQrlpYixNo/vcE-ZlfdGHMq_YaT7UpdriN8B4iQ7Jyl/jVcyUc9Xergp_TOLrZQdNA.jpg',
-    alt: 'Долгоносики на зелёном листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-salticid-leaf',
-    src: 'https://doop.design/a/S4-LTQr2O_.jpg',
-    alt: 'Макропортрет паука-скакунчика',
-    orientation: 'land',
-    objectPosition: 'center 44%',
-  },
-  {
-    id: 'home-bee-lilac',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdi9Vi7KVj0K2/jMRjiIz5wJ9pgqifCZyxAKzRFLFqlTmv/3xo1x-4GGfjFGaC7bMK_ow.jpg',
-    alt: 'Пчела на сиреневом цветке',
-    orientation: 'land',
-  },
-  {
-    id: 'home-flower-macro',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdtg-etgW-vl4/IAAScmk3Cw1TdTBiN1a9oqX2EMzuTLsQ/aZotGKrGQG_VnH4sRAe3mw.jpg',
-    alt: 'Макрофотография насекомого на цветке',
-    orientation: 'land',
-  },
-  {
-    id: 'home-ladybug',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrduSIZ5PGz70k/H3TiuWdxdLwrtJG94U5eRZWweErC053X/JvNMwKCHeyp-ONT4TsyStw.jpg',
-    alt: 'Божья коровка крупным планом',
-    orientation: 'land',
-  },
-  {
-    id: 'home-trichius-daisy',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmwmSJzKDhrc/n-kL7WIzUCiiWk0w682uEFGg_Szawixy/W--dcnSyPwQa8pJOg36uLA.jpg',
-    alt: 'Жук-восковик на белой ромашке',
-    orientation: 'land',
-  },
-  {
-    id: 'home-ant-larvae',
-    src: 'https://doop.design/a/vwsfjT7AN6.jpg',
-    alt: 'Янтарный муравей с личинками',
-    orientation: 'land',
-  },
-  {
-    id: 'home-bronze-beetle',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdtmUtnjuruVE/xJHZi6PqoeS9WltEP-M9TgcYdhviZlbY/YWkD1JbUs-pOoBcLMS020A.jpg',
-    alt: 'Бронзовый жук на зелёном листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-cuckoo-wasp',
-    src: 'https://doop.design/a/2841gCcX4A.jpg',
-    alt: 'Оса-блестянка на цветке',
-    orientation: 'land',
-  },
-  {
-    id: 'home-weevil-blue',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgXycsApdS7s/3KgX-Z-wrtasn6-5jgt4gF5BemnXZfPb/uTIKWPC99hpUNzjlVACnYA.jpg',
-    alt: 'Долгоносик на голубом фоне',
-    orientation: 'land',
-  },
-  {
-    id: 'home-fluffy-beetle',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdt34k9SOvT76/X6xcAx9tdlarH1h_sGK6rX6XtHIiphvx/hgpos251u_IsBqOtz5nrDA.jpg',
-    alt: 'Пушистый жук крупным планом',
-    orientation: 'land',
-  },
-  {
-    id: 'home-click-beetle',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrduGFyHWlWJ_w/DxVYmSnTe0ykBxW4tmxc7JBG7eE35Uu7/ZuM2FURCBKK930V-SahGKA.jpg',
-    alt: 'Жук-щелкун на зелёном листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-flower-emerald',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdlHt4Nk1YsOt/_Csgr8N8kdK7y5NA2O41fYnzDYxi13BK/ww9OAy36dJzoEzz-EgvrSg.jpg',
-    alt: 'Макрокадр насекомого среди лепестков',
-    orientation: 'land',
-  },
-  {
-    id: 'home-flower-petal',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdoXch7zlF1fW/gRCSk6LOjHq8ETWqBNysAk2C9nFxtibD/XK2qoCD5vAFrzkTReBAxSA.jpg',
-    alt: 'Насекомое на цветке крупным планом',
-    orientation: 'land',
-  },
-  {
-    id: 'home-behavior-pair',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdrDqCXTsbHpT/YU5VosGKcnNoOtx74_6J_7OMSq4yzprq/88Ut2Q8nSzLv-dp_bXb5Cw.jpg',
-    alt: 'Поведение насекомых в природе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-topview-green',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdvVfcchh7WY6/y3c5vz7pjX7rA5uTT2KSEy0UhENsFzX9/XRR4w5MAICh4nm50F3RQLA.jpg',
-    alt: 'Вид сверху — жук на листе',
-    orientation: 'land',
-  },
-  {
-    id: 'home-minimal-sky',
-    src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiemvW8HkVdy/YzA_vGZtL2jaUvdpy3UMYCqlO7L6zDSS/jXQAuqHoAkHKq1DJ9SBcSw.jpg',
-    alt: 'Минималистичный макропортрет на мягком фоне',
-    orientation: 'land',
-  },
+  makePhoto('home-spider-gold', 'spider-gold', 'Паук на золотом листе', 'land'),
+  makePhoto('home-tiger-beetle', 'tiger-beetle', 'Изумрудный жук-скакун крупным планом', 'land'),
+  makePhoto('home-weevil-pink', 'weevil-pink', 'Долгоносик на розовом цветке', 'land'),
+  makePhoto('home-cetonia-leaf', 'cetonia-leaf', 'Изумрудная бронзовка на листе', 'land'),
+  makePhoto('home-weevil-scarlet', 'weevil-scarlet', 'Долгоносик на алом лепестке цветка', 'land'),
+  makePhoto('home-bee-yellow', 'bee-yellow', 'Пчела в жёлтых цветах', 'land'),
+  makePhoto('home-longhorn-sky', 'longhorn-sky', 'Жук-усач на фоне неба', 'land'),
+  makePhoto('home-weevils-green', 'weevils-green', 'Долгоносики на зелёном листе', 'land'),
+  makePhoto('home-salticid-leaf', 'salticid-leaf', 'Макропортрет паука-скакунчика', 'land', 'center 44%'),
+  makePhoto('home-bee-lilac', 'bee-lilac', 'Пчела на сиреневом цветке', 'land'),
+  makePhoto('home-flower-macro', 'flower-macro', 'Макрофотография насекомого на цветке', 'land'),
+  makePhoto('home-ladybug', 'ladybug', 'Божья коровка крупным планом', 'land'),
+  makePhoto('home-trichius-daisy', 'trichius-daisy', 'Жук-восковик на белой ромашке', 'land'),
+  makePhoto('home-ant-larvae', 'ant-larvae', 'Янтарный муравей с личинками', 'land'),
+  makePhoto('home-bronze-beetle', 'bronze-beetle', 'Бронзовый жук на зелёном листе', 'land'),
+  makePhoto('home-cuckoo-wasp', 'cuckoo-wasp', 'Оса-блестянка на цветке', 'land'),
+  makePhoto('home-weevil-blue', 'weevil-blue', 'Долгоносик на голубом фоне', 'land'),
+  makePhoto('home-fluffy-beetle', 'fluffy-beetle', 'Пушистый жук крупным планом', 'land'),
+  makePhoto('home-click-beetle', 'click-beetle', 'Жук-щелкун на зелёном листе', 'land'),
+  makePhoto('home-flower-emerald', 'flower-emerald', 'Макрокадр насекомого среди лепестков', 'land'),
+  makePhoto('home-flower-petal', 'flower-petal', 'Насекомое на цветке крупным планом', 'land'),
+  makePhoto('home-behavior-pair', 'behavior-pair', 'Поведение насекомых в природе', 'land'),
+  makePhoto('home-topview-green', 'topview-green', 'Вид сверху — жук на листе', 'land'),
+  makePhoto('home-minimal-sky', 'minimal-sky', 'Минималистичный макропортрет на мягком фоне', 'land'),
 ];
 
 /**
@@ -183,104 +85,31 @@ export const LOCATIONS: LocationCollection[] = [
     title: 'Индонезия, Бали',
     description:
       'Бронзовки, осы-блестянки и\u00A0пауки-скакунчики влажных лесов Убуда и\u00A0горных склонов.',
-    heroImage:
-      'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdt0HkWLb_uMT/6rdU1S9M2zLIYO9j5RA205OU89_C6yBA/NR3no_vWCCXDdpEjF72HXQ.jpg',
+    heroImage: photoFull('cetonia-leaf'),
     heroAlt: 'Изумрудная бронзовка на тропическом листе — Индонезия, Бали',
     heroPosition: '54% 40%',
     accentBg: '#142810',
     previewPhotos: [
-      {
-        id: 'bali-p1',
-        src: 'https://doop.design/a/2841gCcX4A.jpg',
-        alt: 'Оса-блестянка на бутоне',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-p2',
-        src: 'https://doop.design/a/z3Y5oSgukE.jpg',
-        alt: 'Долгоносик на алом лепестке',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-p3',
-        src: 'https://doop.design/a/S4-LTQr2O_.jpg',
-        alt: 'Паук-скакунчик на зелёном листе',
-        orientation: 'land',
-      },
+      makePhoto('bali-p1', 'cuckoo-wasp', 'Оса-блестянка на бутоне', 'land'),
+      makePhoto('bali-p2', 'weevil-scarlet', 'Долгоносик на алом лепестке', 'land'),
+      makePhoto('bali-p3', 'salticid-leaf', 'Паук-скакунчик на зелёном листе', 'land'),
     ],
     photos: [
-      {
-        id: 'bali-1',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdt0HkWLb_uMT/6rdU1S9M2zLIYO9j5RA205OU89_C6yBA/NR3no_vWCCXDdpEjF72HXQ.jpg',
-        alt: 'Изумрудная бронзовка на зелёном листе',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1BZUXMtR_lzI/XggXx2abGBrHEzqJNSfkixIbogbSnCeC/TbnPutcwx8hgS2FlNGLp6A.jpg',
-        alt: 'Жёлтый паук-скакунчик крупным планом',
-        orientation: 'port',
-      },
-      {
-        id: 'bali-3',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdi9Vi7KVj0K2/jMRjiIz5wJ9pgqifCZyxAKzRFLFqlTmv/3xo1x-4GGfjFGaC7bMK_ow.jpg',
-        alt: 'Пчела на сиреневом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-4',
-        src: 'https://doop.design/a/LxAoeHJtdR.jpg',
-        alt: 'Паук на золотом листе',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-5',
-        src: 'https://doop.design/a/UBQLb4uzWv.jpg',
-        alt: 'Изумрудный жук-скакун анфас',
-        orientation: 'port',
-      },
-      {
-        id: 'bali-6',
-        src: 'https://doop.design/a/2841gCcX4A.jpg',
-        alt: 'Оса-блестянка с каплями росы',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-7',
-        src: 'https://doop.design/a/S4-LTQr2O_.jpg',
-        alt: 'Паук-скакунчик на зелёном листе',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-8',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdu3XZDgQtCfV/sDe796AkBxCupZavvLaN-x1Ohvr7rkUm/Z1WZVVYDxQch5DJOos5hbw.jpg',
-        alt: 'Пчела в жёлтых цветах',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-9',
-        src: 'https://doop.design/a/z3Y5oSgukE.jpg',
-        alt: 'Долгоносик на алом лепестке',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-10',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiHijlNahu2T/sZNGd79zunnDY699FXn-9n2k4uMCnXs2/I4x5eeRGa0W9V0Ku3bjEkg.jpg',
-        alt: 'Жук-усач на фоне голубого неба',
-        orientation: 'land',
-      },
-      {
-        id: 'bali-11',
-        src: 'https://doop.design/a/RofPVrk2MA.jpg',
-        alt: 'Макропортрет паука на зелёном листе',
-        orientation: 'port',
-      },
-      {
-        id: 'bali-12',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmwmSJzKDhrc/n-kL7WIzUCiiWk0w682uEFGg_Szawixy/W--dcnSyPwQa8pJOg36uLA.jpg',
-        alt: 'Жук-восковик на белой ромашке',
-        orientation: 'land',
-      },
+      // Column 1: land, port, land, land
+      makePhoto('bali-1', 'cetonia-leaf', 'Изумрудная бронзовка на зелёном листе', 'land'),
+      makePhoto('bali-2', 'bali-salticid-port', 'Жёлтый паук-скакунчик крупным планом', 'port'),
+      makePhoto('bali-3', 'bee-lilac', 'Пчела на сиреневом цветке', 'land'),
+      makePhoto('bali-4', 'spider-gold', 'Паук на золотом листе', 'land'),
+      // Column 2: port, land, land, land
+      makePhoto('bali-5', 'tiger-beetle-port', 'Изумрудный жук-скакун анфас', 'port'),
+      makePhoto('bali-6', 'cuckoo-wasp', 'Оса-блестянка с каплями росы', 'land'),
+      makePhoto('bali-7', 'salticid-leaf', 'Паук-скакунчик на зелёном листе', 'land'),
+      makePhoto('bali-8', 'bee-yellow', 'Пчела в жёлтых цветах', 'land'),
+      // Column 3: land, land, port, land
+      makePhoto('bali-9', 'weevil-scarlet', 'Долгоносик на алом лепестке', 'land'),
+      makePhoto('bali-10', 'longhorn-sky', 'Жук-усач на фоне голубого неба', 'land'),
+      makePhoto('bali-11', 'spider-leaf-port', 'Макропортрет паука на зелёном листе', 'port'),
+      makePhoto('bali-12', 'trichius-daisy', 'Жук-восковик на белой ромашке', 'land'),
     ],
   },
   {
@@ -288,103 +117,28 @@ export const LOCATIONS: LocationCollection[] = [
     title: 'Таиланд, Пхукет',
     description:
       'Тропические долгоносики, яркие скакунчики и\u00A0насекомые цветущих джунглей Андаманского побережья.',
-    heroImage: 'https://doop.design/a/z3Y5oSgukE.jpg',
+    heroImage: photoFull('weevil-scarlet'),
     heroAlt: 'Долгоносик на алом лепестке — Таиланд, Пхукет',
     heroPosition: '50% 45%',
     accentBg: '#1b1d26',
     previewPhotos: [
-      {
-        id: 'phuket-p1',
-        src: 'https://doop.design/a/vwsfjT7AN6.jpg',
-        alt: 'Янтарный муравей с личинками',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-p2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmmHT4tJib3z/R7s4zU8O7qpCw5SQ4PDY4hTANdwQcj3t/2S-anuawUMi-g8M7ZJflWg.jpg',
-        alt: 'Долгоносик на розовом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-p3',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgXycsApdS7s/3KgX-Z-wrtasn6-5jgt4gF5BemnXZfPb/uTIKWPC99hpUNzjlVACnYA.jpg',
-        alt: 'Долгоносик на голубом фоне',
-        orientation: 'land',
-      },
+      makePhoto('phuket-p1', 'ant-larvae', 'Янтарный муравей с личинками', 'land'),
+      makePhoto('phuket-p2', 'weevil-pink', 'Долгоносик на розовом цветке', 'land'),
+      makePhoto('phuket-p3', 'weevil-blue', 'Долгоносик на голубом фоне', 'land'),
     ],
     photos: [
-      {
-        id: 'phuket-1',
-        src: 'https://doop.design/a/z3Y5oSgukE.jpg',
-        alt: 'Долгоносик на алом лепестке',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1AZIa91Fg5Lu/A8cPuPIi1K7kGhitx3dy363fUQGxywQe/scZndMqPKuiBKWAcIF2PSQ.jpg',
-        alt: 'Макропортрет паука анфас',
-        orientation: 'port',
-      },
-      {
-        id: 'phuket-3',
-        src: 'https://doop.design/a/vwsfjT7AN6.jpg',
-        alt: 'Янтарный муравей с личинками',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-4',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmmHT4tJib3z/R7s4zU8O7qpCw5SQ4PDY4hTANdwQcj3t/2S-anuawUMi-g8M7ZJflWg.jpg',
-        alt: 'Долгоносик на розовом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-5',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1IvceZVhBVIU/PmaXZ4HUjNeP50N00wVQGxdjBxzSplUB/ZiHyyyaxay4P9plnloZ5bg.jpg',
-        alt: 'Портрет тропического насекомого',
-        orientation: 'port',
-      },
-      {
-        id: 'phuket-6',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgXycsApdS7s/3KgX-Z-wrtasn6-5jgt4gF5BemnXZfPb/uTIKWPC99hpUNzjlVACnYA.jpg',
-        alt: 'Долгоносик на голубом фоне',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-7',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgRQrlpYixNo/vcE-ZlfdGHMq_YaT7UpdriN8B4iQ7Jyl/jVcyUc9Xergp_TOLrZQdNA.jpg',
-        alt: 'Долгоносики на зелёном листе',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-8',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdlHt4Nk1YsOt/_Csgr8N8kdK7y5NA2O41fYnzDYxi13BK/ww9OAy36dJzoEzz-EgvrSg.jpg',
-        alt: 'Насекомое в тропическом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-9',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdoXch7zlF1fW/gRCSk6LOjHq8ETWqBNysAk2C9nFxtibD/XK2qoCD5vAFrzkTReBAxSA.jpg',
-        alt: 'Макрокадр среди лепестков',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-10',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdrDqCXTsbHpT/YU5VosGKcnNoOtx74_6J_7OMSq4yzprq/88Ut2Q8nSzLv-dp_bXb5Cw.jpg',
-        alt: 'Сцена из жизни насекомых',
-        orientation: 'land',
-      },
-      {
-        id: 'phuket-11',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1Prdj_9urF32/skDAUS45osyPGsetDYijw8CnlnH9Tcd0/xnvSdSFFSOA0xgOdqnPP4Q.jpg',
-        alt: 'Вертикальный макропортрет насекомого',
-        orientation: 'port',
-      },
-      {
-        id: 'phuket-12',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdtmUtnjuruVE/xJHZi6PqoeS9WltEP-M9TgcYdhviZlbY/YWkD1JbUs-pOoBcLMS020A.jpg',
-        alt: 'Бронзовый жук на листе',
-        orientation: 'land',
-      },
+      makePhoto('phuket-1', 'weevil-scarlet', 'Долгоносик на алом лепестке', 'land'),
+      makePhoto('phuket-2', 'phuket-spider-port', 'Макропортрет паука анфас', 'port'),
+      makePhoto('phuket-3', 'ant-larvae', 'Янтарный муравей с личинками', 'land'),
+      makePhoto('phuket-4', 'weevil-pink', 'Долгоносик на розовом цветке', 'land'),
+      makePhoto('phuket-5', 'phuket-tropical-port', 'Портрет тропического насекомого', 'port'),
+      makePhoto('phuket-6', 'weevil-blue', 'Долгоносик на голубом фоне', 'land'),
+      makePhoto('phuket-7', 'weevils-green', 'Долгоносики на зелёном листе', 'land'),
+      makePhoto('phuket-8', 'flower-emerald', 'Насекомое в тропическом цветке', 'land'),
+      makePhoto('phuket-9', 'flower-petal', 'Макрокадр среди лепестков', 'land'),
+      makePhoto('phuket-10', 'behavior-pair', 'Сцена из жизни насекомых', 'land'),
+      makePhoto('phuket-11', 'phuket-insect-port', 'Вертикальный макропортрет насекомого', 'port'),
+      makePhoto('phuket-12', 'bronze-beetle', 'Бронзовый жук на листе', 'land'),
     ],
   },
   {
@@ -392,104 +146,28 @@ export const LOCATIONS: LocationCollection[] = [
     title: 'Россия',
     description:
       'Луговые пчёлы, божьи коровки, жуки-усачи и\u00A0лесные пауки Подмосковья и\u00A0Урала.',
-    heroImage:
-      'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdu3XZDgQtCfV/sDe796AkBxCupZavvLaN-x1Ohvr7rkUm/Z1WZVVYDxQch5DJOos5hbw.jpg',
+    heroImage: photoFull('bee-yellow'),
     heroAlt: 'Пчела в жёлтых цветах — Россия',
     heroPosition: '50% 42%',
     accentBg: '#27200d',
     previewPhotos: [
-      {
-        id: 'russia-p1',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrduSIZ5PGz70k/H3TiuWdxdLwrtJG94U5eRZWweErC053X/JvNMwKCHeyp-ONT4TsyStw.jpg',
-        alt: 'Божья коровка крупным планом',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-p2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmwmSJzKDhrc/n-kL7WIzUCiiWk0w682uEFGg_Szawixy/W--dcnSyPwQa8pJOg36uLA.jpg',
-        alt: 'Жук-восковик на белой ромашке',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-p3',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdi9Vi7KVj0K2/jMRjiIz5wJ9pgqifCZyxAKzRFLFqlTmv/3xo1x-4GGfjFGaC7bMK_ow.jpg',
-        alt: 'Пчела на сиреневом цветке',
-        orientation: 'land',
-      },
+      makePhoto('russia-p1', 'ladybug', 'Божья коровка крупным планом', 'land'),
+      makePhoto('russia-p2', 'trichius-daisy', 'Жук-восковик на белой ромашке', 'land'),
+      makePhoto('russia-p3', 'bee-lilac', 'Пчела на сиреневом цветке', 'land'),
     ],
     photos: [
-      {
-        id: 'russia-1',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdu3XZDgQtCfV/sDe796AkBxCupZavvLaN-x1Ohvr7rkUm/Z1WZVVYDxQch5DJOos5hbw.jpg',
-        alt: 'Пчела в жёлтых цветах',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1AMcmGYwgqtH/g5k2Y3aWSqc0iC9nyL0WN36kbfwzW2Va/sdEq0gFndGdejySM4lm4bA.jpg',
-        alt: 'Портрет насекомого на мягком фоне',
-        orientation: 'port',
-      },
-      {
-        id: 'russia-3',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrduSIZ5PGz70k/H3TiuWdxdLwrtJG94U5eRZWweErC053X/JvNMwKCHeyp-ONT4TsyStw.jpg',
-        alt: 'Божья коровка крупным планом',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-4',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdmwmSJzKDhrc/n-kL7WIzUCiiWk0w682uEFGg_Szawixy/W--dcnSyPwQa8pJOg36uLA.jpg',
-        alt: 'Жук-восковик на белой ромашке',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-5',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1BzBfN_qJh3r/-wRWmGd16GEQm47j7t3_qs_pUrlXyiDP/ZCb-i-fJ4EinHwL0IC-tNA.jpg',
-        alt: 'Макропортрет крупным планом',
-        orientation: 'port',
-      },
-      {
-        id: 'russia-6',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdi9Vi7KVj0K2/jMRjiIz5wJ9pgqifCZyxAKzRFLFqlTmv/3xo1x-4GGfjFGaC7bMK_ow.jpg',
-        alt: 'Пчела на сиреневом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-7',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrduGFyHWlWJ_w/DxVYmSnTe0ykBxW4tmxc7JBG7eE35Uu7/ZuM2FURCBKK930V-SahGKA.jpg',
-        alt: 'Жук-щелкун на зелёном листе',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-8',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdt34k9SOvT76/X6xcAx9tdlarH1h_sGK6rX6XtHIiphvx/hgpos251u_IsBqOtz5nrDA.jpg',
-        alt: 'Пушистый жук крупным планом',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-9',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdkhsrdVmCu6M/tFf_OXTAlOQ-e3HyVNYYZYIzWFlNRvGi/qxLwEDoSDL9HY8RnhY9ufA.jpg',
-        alt: 'Изумрудный жук-скакун крупным планом',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-10',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdtg-etgW-vl4/IAAScmk3Cw1TdTBiN1a9oqX2EMzuTLsQ/aZotGKrGQG_VnH4sRAe3mw.jpg',
-        alt: 'Насекомое на луговом цветке',
-        orientation: 'land',
-      },
-      {
-        id: 'russia-11',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1FPW-pW8pIz4/9nMtSmRMIVN0xzBJ07bZEtMDz_cdh0WX/mpLkqZGk6cV2PAQUNIkSng.jpg',
-        alt: 'Вертикальный портрет лесного насекомого',
-        orientation: 'port',
-      },
-      {
-        id: 'russia-12',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdvVfcchh7WY6/y3c5vz7pjX7rA5uTT2KSEy0UhENsFzX9/XRR4w5MAICh4nm50F3RQLA.jpg',
-        alt: 'Вид сверху на жука',
-        orientation: 'land',
-      },
+      makePhoto('russia-1', 'bee-yellow', 'Пчела в жёлтых цветах', 'land'),
+      makePhoto('russia-2', 'russia-soft-port', 'Портрет насекомого на мягком фоне', 'port'),
+      makePhoto('russia-3', 'ladybug', 'Божья коровка крупным планом', 'land'),
+      makePhoto('russia-4', 'trichius-daisy', 'Жук-восковик на белой ромашке', 'land'),
+      makePhoto('russia-5', 'russia-closeup-port', 'Макропортрет крупным планом', 'port'),
+      makePhoto('russia-6', 'bee-lilac', 'Пчела на сиреневом цветке', 'land'),
+      makePhoto('russia-7', 'click-beetle', 'Жук-щелкун на зелёном листе', 'land'),
+      makePhoto('russia-8', 'fluffy-beetle', 'Пушистый жук крупным планом', 'land'),
+      makePhoto('russia-9', 'tiger-beetle', 'Изумрудный жук-скакун крупным планом', 'land'),
+      makePhoto('russia-10', 'flower-macro', 'Насекомое на луговом цветке', 'land'),
+      makePhoto('russia-11', 'russia-forest-port', 'Вертикальный портрет лесного насекомого', 'port'),
+      makePhoto('russia-12', 'topview-green', 'Вид сверху на жука', 'land'),
     ],
   },
   {
@@ -497,130 +175,35 @@ export const LOCATIONS: LocationCollection[] = [
     title: 'Казахстан',
     description:
       'Степные осы-блестянки, солнечные жуки и\u00A0редкие беспозвоночные горных предгорий.',
-    heroImage: 'https://doop.design/a/2841gCcX4A.jpg',
+    heroImage: photoFull('cuckoo-wasp'),
     heroAlt: 'Оса-блестянка с каплями росы — Казахстан',
     heroPosition: '50% 45%',
     accentBg: '#1c2419',
     previewPhotos: [
-      {
-        id: 'kz-p1',
-        src: 'https://doop.design/a/LxAoeHJtdR.jpg',
-        alt: 'Паук на золотом листе',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-p2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiHijlNahu2T/sZNGd79zunnDY699FXn-9n2k4uMCnXs2/I4x5eeRGa0W9V0Ku3bjEkg.jpg',
-        alt: 'Жук-усач на фоне неба',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-p3',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdkhsrdVmCu6M/tFf_OXTAlOQ-e3HyVNYYZYIzWFlNRvGi/qxLwEDoSDL9HY8RnhY9ufA.jpg',
-        alt: 'Изумрудный жук-скакун',
-        orientation: 'land',
-      },
+      makePhoto('kz-p1', 'spider-gold', 'Паук на золотом листе', 'land'),
+      makePhoto('kz-p2', 'longhorn-sky', 'Жук-усач на фоне неба', 'land'),
+      makePhoto('kz-p3', 'tiger-beetle', 'Изумрудный жук-скакун', 'land'),
     ],
     photos: [
-      {
-        id: 'kz-1',
-        src: 'https://doop.design/a/2841gCcX4A.jpg',
-        alt: 'Оса-блестянка с каплями росы',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-2',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1FshriJaZLaO/nVSirdFlDF5umY4pRpS8Un7Eco5T-1xP/7Tc0_BqEUo-gDKraPHXFOg.jpg',
-        alt: 'Портрет степного насекомого',
-        orientation: 'port',
-      },
-      {
-        id: 'kz-3',
-        src: 'https://doop.design/a/LxAoeHJtdR.jpg',
-        alt: 'Паук на золотом листе',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-4',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiHijlNahu2T/sZNGd79zunnDY699FXn-9n2k4uMCnXs2/I4x5eeRGa0W9V0Ku3bjEkg.jpg',
-        alt: 'Жук-усач на фоне голубого неба',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-5',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYSopDF7zkmTY/WZ0alsqm43-yFFOJVKcjqK51HjRSra7U/yVeyjwWk6uG2AVSUJYnH1AvgZbS061rh/4eq7UzduFtb67EldIwCAXGv1ZfwZw1JU/G9_5o21tvBFT06pKzuvDtw.jpg',
-        alt: 'Вертикальный макропортрет в предгорьях',
-        orientation: 'port',
-      },
-      {
-        id: 'kz-6',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdkx22zcCXZBN/9uc9FsbDQS1fr_wCizC1-8BHiXgJWDru/azAohgVUDvU9yip8gg4wJw.jpg',
-        alt: 'Насекомое в степной траве',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-7',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgVO92LWTpq0/eDlI3knK_QQvpxXiMmkGsz8SokDoKV_l/CVeRMXG6nRqxHXiadueIEg.jpg',
-        alt: 'Поведение в солнечной долине',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-8',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdiemvW8HkVdy/YzA_vGZtL2jaUvdpy3UMYCqlO7L6zDSS/jXQAuqHoAkHKq1DJ9SBcSw.jpg',
-        alt: 'Минималистичный макрокадр',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-9',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdk2KutDg6GzQ/8rdJmCVYT7-wV4wH8zjfVSQgTBLLMbeU/dfJK8gB2tKelhQ3WYWO03g.jpg',
-        alt: 'Насекомое на тонком стебле',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-10',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdgLkriU7B07d/z1RNu-VdFs67dRqnvL7Chl5ccTiRCSP7/em1BJU0Zrs1N3JXEbsHBzg.jpg',
-        alt: 'Силуэт и фактура в макро',
-        orientation: 'land',
-      },
-      {
-        id: 'kz-11',
-        src: 'https://doop.design/a/UBQLb4uzWv.jpg',
-        alt: 'Изумрудный жук-скакун анфас',
-        orientation: 'port',
-      },
-      {
-        id: 'kz-12',
-        src: 'https://i.wfolio.ru/x/XEFEvE-Nu381pOR4oV5MYYXn06TIu-Jk/z-xIFWfWyYYPCPl3tpdlpng2J15e6GIF/MLmYZ6wZUGhTvW2F9exrdirXK2jvtD9x/oXhaiD4GnGYbarGJxfmnjV4zGL1OIGfD/mpS3iRp1f0V7_x47P3nVmg.jpg',
-        alt: 'Макро на тёплом фоне',
-        orientation: 'land',
-      },
+      makePhoto('kz-1', 'cuckoo-wasp', 'Оса-блестянка с каплями росы', 'land'),
+      makePhoto('kz-2', 'kz-steppe-port', 'Портрет степного насекомого', 'port'),
+      makePhoto('kz-3', 'spider-gold', 'Паук на золотом листе', 'land'),
+      makePhoto('kz-4', 'longhorn-sky', 'Жук-усач на фоне голубого неба', 'land'),
+      makePhoto('kz-5', 'kz-foothills-port', 'Вертикальный макропортрет в предгорьях', 'port'),
+      makePhoto('kz-6', 'kz-grass', 'Насекомое в степной траве', 'land'),
+      makePhoto('kz-7', 'kz-valley', 'Поведение в солнечной долине', 'land'),
+      makePhoto('kz-8', 'minimal-sky', 'Минималистичный макрокадр', 'land'),
+      makePhoto('kz-9', 'kz-stem', 'Насекомое на тонком стебле', 'land'),
+      makePhoto('kz-10', 'kz-silhouette', 'Силуэт и фактура в макро', 'land'),
+      makePhoto('kz-11', 'tiger-beetle-port', 'Изумрудный жук-скакун анфас', 'port'),
+      makePhoto('kz-12', 'kz-warm', 'Макро на тёплом фоне', 'land'),
     ],
   },
 ];
 
 export const ABOUT_ACCORDION_PHOTOS: MacroPhoto[] = [
-  {
-    id: 'about-1',
-    src: 'https://i.wfolio.ru/x/2liGxMhJRjilwq8i78-UqZczLd56D3TA/sTnJtdZp03LsDDiOBzLXI-I2h26Bzrzc/MpYj59a9Ra6N9lHl5oGbteMbz_hwigIX/4eTnnbTlk9SXlzDvRHC6UDUaRdivNCyR/4GtlC7UbWPOY8y9G7SDWNA.jpg',
-    alt: 'Макропортрет кузнечика на синем фоне',
-    orientation: 'land',
-  },
-  {
-    id: 'about-2',
-    src: 'https://doop.design/a/2841gCcX4A.jpg',
-    alt: 'Оса-блестянка с каплями росы',
-    orientation: 'land',
-  },
-  {
-    id: 'about-3',
-    src: 'https://doop.design/a/z3Y5oSgukE.jpg',
-    alt: 'Долгоносик на алом лепестке',
-    orientation: 'land',
-  },
-  {
-    id: 'about-4',
-    src: 'https://doop.design/a/S4-LTQr2O_.jpg',
-    alt: 'Паук-скакунчик на зелёном листе',
-    orientation: 'land',
-  },
+  makePhoto('about-1', 'about-grasshopper', 'Макропортрет кузнечика на синем фоне', 'land'),
+  makePhoto('about-2', 'cuckoo-wasp', 'Оса-блестянка с каплями росы', 'land'),
+  makePhoto('about-3', 'weevil-scarlet', 'Долгоносик на алом лепестке', 'land'),
+  makePhoto('about-4', 'salticid-leaf', 'Паук-скакунчик на зелёном листе', 'land'),
 ];

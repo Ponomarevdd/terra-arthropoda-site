@@ -136,7 +136,6 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
               }}
               src={loc.heroImage}
               alt={loc.heroAlt}
-              crossOrigin="anonymous"
               className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out will-change-transform"
               style={{
                 opacity: isCurrent ? 1 : 0,
@@ -206,9 +205,8 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
               }}
             >
               <img
-                src={photo.src}
+                src={photo.thumb ?? photo.src}
                 alt={photo.alt}
-                crossOrigin="anonymous"
                 className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
               />
             </a>
@@ -218,7 +216,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
             href={projectHref}
             className="group flex flex-col justify-end bg-[#FFD900] text-[#0B0B0B] transition-colors duration-200 hover:bg-[#ffe133]"
             style={{
-              width: 'clamp(152px, 10.6vw, 198px)',
+              width: 'clamp(168px, 12vw, 232px)',
               aspectRatio: '3 / 2',
               padding: 'clamp(16px, 1.25vw, 22px)',
               borderRadius: '0px',

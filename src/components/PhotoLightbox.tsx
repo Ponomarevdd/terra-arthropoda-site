@@ -121,7 +121,6 @@ export function PhotoLightbox({
           key={current.id}
           src={current.src}
           alt={current.alt}
-          crossOrigin="anonymous"
           className="block h-auto w-auto select-none object-contain"
           style={{
             maxWidth: 'calc(100vw - 272px)',
