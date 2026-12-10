@@ -47,11 +47,13 @@ function getCardRowOffset(col: number): number {
 }
 
 /**
- * Balanced desktop column width:
- * ~360px on 1440x900, ~410px on 1920x1080, ~530px on 2560x1280 (~4.8 columns across, card ~42% viewport height).
+ * Balanced desktop column width + taller rectangular yellow card (+100px proportionally).
  */
-function computeColWidth(w: number, h: number): number {
-  return Math.round(Math.max(356, Math.min(w * 0.21, h * 0.44)));
+function computeCardDimensions(w: number, h: number): { colW: number; cardH: number } {
+  const colW = Math.round(Math.max(356, Math.min(w * 0.21, h * 0.44)));
+  const cardScale = colW / 362;
+  const cardH = colW + Math.round(100 * cardScale);
+  return { colW, cardH };
 }
 
 /**
@@ -115,15 +117,14 @@ export function InfiniteGallery({
   const boundsRef = useRef(cellBounds);
 
   const metrics = useMemo(() => {
-    const colW = computeColWidth(viewport.w, viewport.h);
+    const { colW, cardH } = computeCardDimensions(viewport.w, viewport.h);
     const tileH = Math.round((colW * 2) / 3);
-    const cardSize = colW; // 1:1 branded yellow card
     const gap = Math.round(Math.max(12, Math.min(16, colW * 0.032)));
     const colStep = colW + gap;
     const rowStep = tileH + gap;
-    const blockH = cardSize + 3 * tileH + 4 * gap;
+    const blockH = cardH + 3 * tileH + 4 * gap;
     const cardScale = colW / 362;
-    return { colW, tileH, cardSize, gap, colStep, rowStep, blockH, cardScale };
+    return { colW, tileH, cardH, gap, colStep, rowStep, blockH, cardScale };
   }, [viewport.w, viewport.h]);
 
   useEffect(() => {
@@ -135,13 +136,13 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // nrly.co-style opening choreography: fullscreen #FFD900 smoothly shrinks into the centered 1:1 yellow card
+  // nrly.co-style opening choreography: fullscreen #FFD900 smoothly shrinks into the centered rectangular yellow card
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const colW = computeColWidth(w, h);
+    const { colW, cardH } = computeCardDimensions(w, h);
     const insetX = Math.max(0, (w - colW) / 2);
-    const insetY = Math.max(0, (h - colW) / 2);
+    const insetY = Math.max(0, (h - cardH) / 2);
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -382,7 +383,7 @@ export function InfiniteGallery({
       photoIndex?: number;
     }> = [];
 
-    const { colW, tileH, cardSize, gap, colStep, rowStep, blockH } = metrics;
+    const { colW, tileH, cardH, gap, colStep, rowStep, blockH } = metrics;
 
     for (let col = cellBounds.minCol; col <= cellBounds.maxCol; col++) {
       const left = Math.round(col * colStep - colW / 2);
@@ -396,7 +397,7 @@ export function InfiniteGallery({
           const shifted = row - rowOffset;
           const blockIdx = Math.floor(shifted / 4);
           const slot = mod(shifted, 4);
-          const blockBase = Math.round(-cardSize / 2 + blockIdx * blockH + halfBlockShift);
+          const blockBase = Math.round(-cardH / 2 + blockIdx * blockH + halfBlockShift);
 
           if (slot === 0) {
             items.push({
@@ -405,11 +406,11 @@ export function InfiniteGallery({
               left,
               top: blockBase,
               width: colW,
-              height: cardSize,
+              height: cardH,
               isBrandCard: true,
             });
           } else {
-            const top = blockBase + cardSize + gap + (slot - 1) * rowStep;
+            const top = blockBase + cardH + gap + (slot - 1) * rowStep;
             const { photo, index } = getPhotoForCell(col, row);
             items.push({
               key: `${col}:${row}`,
@@ -472,7 +473,6 @@ export function InfiniteGallery({
       {/* Edge-locked viewport backdrop (outer edges NEVER pull away from screen!) */}
       <div
         ref={stageRef}
-        data-glisse-backdrop
         className="absolute inset-0 will-change-transform"
         style={{ transformOrigin: '50% 50%' }}
       >
@@ -614,7 +614,7 @@ export function InfiniteGallery({
         </div>
       </div>
 
-      {/* Fullscreen #FFD900 Intro Curtain shrinking seamlessly into the centered yellow card */}
+      {/* Fullscreen #FFD900 Intro Curtain shrinking seamlessly into the centered rectangular yellow card */}
       {!introDone && (
         <div
           ref={curtainRef}
@@ -635,15 +635,9 @@ export function InfiniteGallery({
         </div>
       )}
 
-      {/* Bottom Floating Translucent Milky-White Glisse Liquid Glass Pill */}
+      {/* Bottom Floating Solid White Gallery Pill with near-black hover */}
       <div ref={dockRef} className="ta-glass-dock">
-        <LiquidGlassPill
-          label="Галерея"
-          href={galleryUrl}
-          icon="none"
-          variant="regular"
-          backdrop="photo"
-        />
+        <LiquidGlassPill label="Галерея" href={galleryUrl} icon="none" />
       </div>
 
       {/* Instant Lightbox when clicking any macro photo */}
