@@ -77,14 +77,14 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
     if (activeBtn && indicatorRef.current) {
       gsap.to(indicatorRef.current, {
         y: activeBtn.offsetTop + 6,
-        height: Math.max(24, activeBtn.offsetHeight - 12),
+        height: Math.max(26, activeBtn.offsetHeight - 12),
         duration: 0.48,
         ease: 'power3.out',
       });
     }
   }, [activeIndex]);
 
-  // Wheel + Keyboard (ArrowUp / ArrowDown / Enter / Escape) navigation
+  // Wheel + Keyboard (ArrowUp / ArrowDown / Escape) navigation
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -151,7 +151,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[2]"
           style={{
-            height: '40%',
+            height: '42%',
             background:
               'linear-gradient(180deg, rgba(8, 8, 7, 0) 0%, rgba(8, 8, 7, 0.24) 48%, rgba(8, 8, 7, 0.56) 100%)',
           }}
@@ -161,14 +161,19 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
       {/* Lower-left Active Location Hero + Instant 3:2 Photo Strip + Branded Yellow CTA */}
       <section
         aria-label="Текущая локация"
-        className="absolute z-10 flex flex-col gap-6"
-        style={{ left: 44, bottom: 108, maxWidth: 780 }}
+        className="absolute z-10 flex flex-col"
+        style={{
+          left: 'clamp(44px, 3.6vw, 80px)',
+          bottom: 'clamp(112px, 9.5vh, 152px)',
+          maxWidth: 'clamp(780px, 58vw, 1080px)',
+          gap: 'clamp(24px, 2vw, 34px)',
+        }}
       >
         <div ref={heroCopyRef} className="flex flex-col gap-3">
           <h1
             className="m-0 font-bold text-[#FFFFFF]"
             style={{
-              fontSize: 68,
+              fontSize: 'clamp(68px, 5.1vw, 96px)',
               lineHeight: 0.98,
               letterSpacing: '-0.03em',
             }}
@@ -178,23 +183,27 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
           <p
             className="m-0 font-normal"
             style={{
-              fontSize: 15,
+              fontSize: 'clamp(16px, 1.15vw, 20px)',
               lineHeight: 1.45,
               color: 'rgba(255, 255, 255, 0.90)',
-              maxWidth: 480,
+              maxWidth: 'clamp(500px, 36vw, 660px)',
             }}
           >
             {active.description}
           </p>
         </div>
 
-        <div ref={stripRef} className="flex items-stretch gap-[10px]">
+        <div ref={stripRef} className="flex items-stretch gap-3">
           {active.previewPhotos.map((photo) => (
             <a
               key={photo.id}
               href={projectHref}
               className="group relative block overflow-hidden bg-white/10"
-              style={{ width: 148, aspectRatio: '3 / 2', borderRadius: '0px' }}
+              style={{
+                width: 'clamp(168px, 12vw, 232px)',
+                aspectRatio: '3 / 2',
+                borderRadius: '0px',
+              }}
             >
               <img
                 src={photo.src}
@@ -207,8 +216,13 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
 
           <a
             href={projectHref}
-            className="group flex flex-col justify-end bg-[#FFD900] p-4 text-[#0B0B0B] transition-colors duration-200 hover:bg-[#ffe133]"
-            style={{ width: 148, aspectRatio: '3 / 2', borderRadius: '0px' }}
+            className="group flex flex-col justify-end bg-[#FFD900] text-[#0B0B0B] transition-colors duration-200 hover:bg-[#ffe133]"
+            style={{
+              width: 'clamp(168px, 12vw, 232px)',
+              aspectRatio: '3 / 2',
+              padding: 'clamp(16px, 1.25vw, 22px)',
+              borderRadius: '0px',
+            }}
           >
             <span className="ta-link-arrow">
               <span>Смотреть</span>
@@ -221,19 +235,22 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
       {/* Right-side minimal vertical location switcher (4 locations, gliding yellow bar) */}
       <aside
         aria-label="Переключение локаций"
-        className="absolute right-[44px] top-1/2 z-10 w-[240px] -translate-y-1/2"
+        className="absolute top-1/2 z-10 -translate-y-1/2"
+        style={{
+          right: 'clamp(44px, 3.6vw, 80px)',
+          width: 'clamp(260px, 18vw, 340px)',
+        }}
       >
         <nav
           ref={railListRef}
-          className="relative flex flex-col gap-1 pr-[18px]"
+          className="relative flex flex-col gap-1 pr-5"
           style={{ borderRight: '1px solid rgba(255, 255, 255, 0.30)' }}
         >
-          {/* Gliding yellow active indicator directly on the vertical rail */}
           <span
             ref={indicatorRef}
             aria-hidden="true"
             className="pointer-events-none absolute top-0 w-[3px] bg-[#FFD900]"
-            style={{ right: -2, height: 32 }}
+            style={{ right: -2, height: 36 }}
           />
 
           {LOCATIONS.map((loc, idx) => {
@@ -248,14 +265,16 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
                 onClick={() => setActiveIndex(idx)}
                 className="relative flex items-center justify-end text-right transition-colors duration-250"
                 style={{
-                  padding: isCurrent ? '12px 0' : '10px 0',
+                  padding: isCurrent ? '13px 0' : '11px 0',
                   color: isCurrent ? '#FFFFFF' : 'rgba(255, 255, 255, 0.70)',
                 }}
               >
                 <span
                   className="transition-all duration-250"
                   style={{
-                    fontSize: isCurrent ? 17 : 15,
+                    fontSize: isCurrent
+                      ? 'clamp(18px, 1.32vw, 23px)'
+                      : 'clamp(16px, 1.12vw, 19.5px)',
                     fontWeight: isCurrent ? 700 : 500,
                     lineHeight: 1.25,
                     letterSpacing: '-0.01em',
@@ -276,8 +295,7 @@ export function LocationsStage({ homeUrl, baseGalleryUrl }: LocationsStageProps)
           href={homeUrl}
           icon="close"
           variant="clear"
-          surface="light"
-          tint="rgba(255, 255, 255, 0.54)"
+          backdrop="photo"
         />
       </div>
     </main>

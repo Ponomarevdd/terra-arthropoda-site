@@ -11,8 +11,8 @@ export function AboutAccordion() {
       <div
         data-glisse-backdrop
         aria-label="Галерея-аккордеон"
-        className="flex w-full gap-[10px]"
-        style={{ height: 376 }}
+        className="flex w-full gap-3"
+        style={{ height: 'clamp(420px, 30vw, 540px)' }}
       >
         {ABOUT_ACCORDION_PHOTOS.map((photo, idx) => {
           const isActive = idx === activeIndex;
@@ -31,7 +31,7 @@ export function AboutAccordion() {
               }}
               className="group relative h-full overflow-hidden bg-[#F4F4F4] p-0"
               style={{
-                flex: isActive ? '1 1 0%' : '0 0 82px',
+                flex: isActive ? '1 1 0%' : '0 0 clamp(88px, 6.2vw, 112px)',
                 borderRadius: '0px',
                 transition: 'flex 420ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}

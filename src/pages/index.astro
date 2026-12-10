@@ -4,7 +4,11 @@ import { InfiniteGallery } from '../components/InfiniteGallery';
 import { withBase } from '../utils/paths';
 ---
 
-<BaseLayout title="Terra Arthropoda — Дмитрий Пономарёв" lockedViewport={true}>
+<BaseLayout
+  title="Terra Arthropoda — Дмитрий Пономарёв"
+  lockedViewport={true}
+  background="#FFD900"
+>
   <InfiniteGallery
     client:only="react"
     logoUrl={withBase('logo.svg')}

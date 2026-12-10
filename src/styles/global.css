@@ -68,30 +68,45 @@ img {
   color: var(--ink);
 }
 
-/* Sharp diagonal arrow hover motion */
+/* Editorial link with smooth sliding underline (arrows stay fixed and sharp) */
 .ta-link-arrow {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12px;
+  gap: 0.28em;
+  padding-bottom: 4px;
+  font-size: clamp(13px, 0.92vw, 16px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  transition: opacity 220ms ease;
+}
+
+.ta-link-arrow::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ta-link-arrow:hover::after,
+.ta-link-arrow:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
 }
 
 .ta-link-arrow svg {
-  width: 15px;
-  height: 15px;
+  width: 1.25em;
+  height: 1.25em;
   flex-shrink: 0;
   display: block;
-  transform: translateY(-0.5px);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ta-link-arrow:hover svg {
-  transform: translate(2.5px, -3px);
+  transform: translateY(-0.04em);
 }
 
 /* Smooth Astro View Transitions */
@@ -123,46 +138,57 @@ img {
   animation: 340ms cubic-bezier(0.22, 1, 0.36, 1) both ta-fade-in;
 }
 
-/* Glisse Liquid Glass navigation pills & circular controls */
+/* Glisse Liquid Glass — calibrated optical settings (Depth 0.55, Bend 1.70, Dispersion 1.40, Zoom 1.29, Frost 2.0) */
+.ta-liquid-glass {
+  --lg-glass-depth: 0.55;
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 1.4;
+  --lg-glass-zoom: 1.29;
+  --lg-blur: 2px;
+  --lg-saturate: 1.55;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Floating bottom Liquid Glass dock */
 .ta-glass-dock {
   position: fixed;
   left: 50%;
-  bottom: 32px;
+  bottom: clamp(32px, 2.8vw, 48px);
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .ta-glass-pill-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 24px;
+  gap: 8px;
+  height: clamp(50px, 3.4vw, 62px);
+  padding: 0 clamp(26px, 2.1vw, 38px);
   font-family: var(--font-nav);
-  font-size: 12px;
+  font-size: clamp(13px, 0.9vw, 15.5px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
   white-space: nowrap;
   user-select: none;
 }
 
-.ta-glass-pill-link.is-dark-surface {
-  color: #ffffff;
-}
-
 .ta-glass-pill-link svg {
-  width: 14px;
-  height: 14px;
+  width: clamp(15px, 1.05vw, 18px);
+  height: clamp(15px, 1.05vw, 18px);
   flex-shrink: 0;
   display: block;
   transform: translateY(-0.5px);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.24));
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -178,16 +204,17 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  color: var(--ink);
+  width: clamp(54px, 3.6vw, 66px);
+  height: clamp(54px, 3.6vw, 66px);
+  color: #ffffff;
   user-select: none;
 }
 
 .ta-glass-circle-btn svg {
-  width: 18px;
-  height: 18px;
+  width: clamp(19px, 1.3vw, 23px);
+  height: clamp(19px, 1.3vw, 23px);
   display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.24));
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 

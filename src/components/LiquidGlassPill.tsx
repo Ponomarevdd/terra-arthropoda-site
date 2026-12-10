@@ -5,18 +5,33 @@ import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons';
 
 export type PillIcon = 'none' | 'back' | 'close';
 
+/**
+ * Custom Liquid Glass optical profile matching the user's Glisse tuning:
+ * Depth 0.55 · Bend 1.70 · Dispersion 1.40 · Zoom 1.29 · Frost 2.0
+ */
+const LIQUID_GLASS_VARS = {
+  '--lg-glass-depth': '0.55',
+  '--lg-glass-bend': '1.7',
+  '--lg-glass-dispersion': '1.4',
+  '--lg-glass-zoom': '1.29',
+  '--lg-blur': '2px',
+  borderRadius: 999,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+} as React.CSSProperties;
+
 interface LiquidGlassPillProps {
   label: string;
   href?: string;
   onClick?: () => void;
   icon?: PillIcon;
-  /**
-   * "clear" lets rich photography refract vividly through the liquid glass rim;
-   * "regular" adds subtle frosting for crisp legibility over pure white pages.
-   */
   variant?: 'clear' | 'regular';
-  /** Dark photo background beneath clear glass — uses crisp white label or high-contrast glass */
-  surface?: 'light' | 'dark';
+  /**
+   * "photo" sits over vivid photography (clearer dark-smoke tint);
+   * "white" sits over pure white pages (slightly deeper smoke tint so crisp white text pops).
+   */
+  backdrop?: 'photo' | 'white';
   tint?: string;
   className?: string;
   ariaLabel?: string;
@@ -27,8 +42,8 @@ export function LiquidGlassPill({
   href,
   onClick,
   icon = 'none',
-  variant = 'regular',
-  surface = 'light',
+  variant = 'clear',
+  backdrop = 'photo',
   tint,
   className = '',
   ariaLabel,
@@ -42,9 +57,9 @@ export function LiquidGlassPill({
 
   const resolvedTint =
     tint ??
-    (surface === 'dark'
-      ? 'rgba(255, 255, 255, 0.22)'
-      : 'rgba(255, 255, 255, 0.62)');
+    (backdrop === 'white'
+      ? 'rgba(14, 14, 16, 0.50)'
+      : 'rgba(14, 14, 16, 0.28)');
 
   const content = (
     <>
@@ -53,30 +68,28 @@ export function LiquidGlassPill({
     </>
   );
 
-  const innerClass = `ta-glass-pill-link ${surface === 'dark' ? 'is-dark-surface' : ''}`;
-
   return (
     <Glass
       variant={variant}
       interactive
       tint={resolvedTint}
-      className={className}
-      style={{
-        borderRadius: 999,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      className={`ta-liquid-glass ${className}`}
+      style={LIQUID_GLASS_VARS}
     >
       {href ? (
-        <a href={href} onClick={onClick} className={innerClass} aria-label={ariaLabel ?? label}>
+        <a
+          href={href}
+          onClick={onClick}
+          className="ta-glass-pill-link"
+          aria-label={ariaLabel ?? label}
+        >
           {content}
         </a>
       ) : (
         <button
           type="button"
           onClick={onClick}
-          className={innerClass}
+          className="ta-glass-pill-link"
           aria-label={ariaLabel ?? label}
         >
           {content}
@@ -103,15 +116,12 @@ export function LiquidGlassCircleButton({
 }: LiquidGlassCircleButtonProps) {
   return (
     <Glass
-      variant="regular"
+      variant="clear"
       interactive
-      tint="rgba(255, 255, 255, 0.65)"
-      className={className}
+      tint="rgba(14, 14, 16, 0.44)"
+      className={`ta-liquid-glass ${className}`}
       style={{
-        borderRadius: 999,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        ...LIQUID_GLASS_VARS,
         ...style,
       }}
     >
@@ -136,7 +146,7 @@ interface FloatingGlassDockProps {
   href: string;
   icon?: PillIcon;
   variant?: 'clear' | 'regular';
-  surface?: 'light' | 'dark';
+  backdrop?: 'photo' | 'white';
 }
 
 /**
@@ -146,8 +156,8 @@ export function FloatingGlassDock({
   label,
   href,
   icon = 'back',
-  variant = 'regular',
-  surface = 'light',
+  variant = 'clear',
+  backdrop = 'white',
 }: FloatingGlassDockProps) {
   return (
     <div className="ta-glass-dock">
@@ -156,7 +166,7 @@ export function FloatingGlassDock({
         href={href}
         icon={icon}
         variant={variant}
-        surface={surface}
+        backdrop={backdrop}
       />
     </div>
   );

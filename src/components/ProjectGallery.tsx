@@ -72,14 +72,16 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
     <main
       ref={pageRef}
       className="w-full bg-[#FFFFFF]"
-      style={{ padding: '40px 12px 116px' }}
+      style={{
+        padding: 'clamp(44px, 3.2vw, 68px) clamp(14px, 1vw, 20px) clamp(128px, 9vw, 168px)',
+      }}
     >
-      {/* Editorial project header aligned flush with the 12px masonry edge */}
-      <header className="flex flex-col gap-[10px] px-1 pb-7">
+      {/* Editorial project header aligned flush with the masonry edge */}
+      <header className="flex flex-col gap-3 px-1 pb-8">
         <h1
           className="prj-head-anim m-0 font-bold text-[#0B0B0B]"
           style={{
-            fontSize: 48,
+            fontSize: 'clamp(52px, 3.8vw, 72px)',
             lineHeight: 1.02,
             letterSpacing: '-0.03em',
           }}
@@ -89,10 +91,10 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
         <p
           className="prj-head-anim m-0 font-normal"
           style={{
-            fontSize: 15,
+            fontSize: 'clamp(16px, 1.15vw, 20px)',
             lineHeight: 1.45,
             color: 'rgba(11, 11, 11, 0.64)',
-            maxWidth: 720,
+            maxWidth: 'clamp(720px, 50vw, 940px)',
           }}
         >
           {location.description}
@@ -103,10 +105,15 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
       <section
         data-glisse-backdrop
         aria-label={`Фотографии проекта ${location.title}`}
-        className="grid w-full grid-cols-3 items-start gap-[12px]"
+        className="grid w-full grid-cols-3 items-start"
+        style={{ gap: 'clamp(12px, 0.9vw, 18px)' }}
       >
         {columns.map((col, colIdx) => (
-          <div key={colIdx} className="flex flex-col gap-[12px]">
+          <div
+            key={colIdx}
+            className="flex flex-col"
+            style={{ gap: 'clamp(12px, 0.9vw, 18px)' }}
+          >
             {col.map(({ photo, globalIndex }) => (
               <button
                 key={photo.id}
@@ -133,7 +140,7 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
         ))}
       </section>
 
-      {/* Bottom Floating Glisse Liquid Glass Back Pill (hidden while lightbox is open) */}
+      {/* Bottom Floating Glisse Liquid Glass Back Pill */}
       {lightboxIndex === null && (
         <div className="ta-glass-dock">
           <LiquidGlassPill
@@ -141,8 +148,7 @@ export function ProjectGallery({ location, backUrl }: ProjectGalleryProps) {
             href={backUrl}
             icon="back"
             variant="clear"
-            surface="light"
-            tint="rgba(255, 255, 255, 0.56)"
+            backdrop="photo"
           />
         </div>
       )}

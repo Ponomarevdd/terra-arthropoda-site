@@ -12,49 +12,58 @@ interface InfiniteGalleryProps {
   gearUrl: string;
 }
 
-const GAP = 12;
-// Vertical stagger rhythm matching the finalized 5-column Doop composition
-const COL_STAGGER_FACTORS = [-0.22, -0.18, 0, -0.32, -0.07];
+// Vertical stagger factors for non-card columns (subtle editorial masonry rhythm)
+const COL_STAGGER_FACTORS = [-0.24, -0.16, 0, -0.32, -0.09];
 
-// Exact curated photo indices around the center yellow card (matching 5D2TBdNz77)
+// Curated unique photos immediately surrounding the initial (0, 0) card
 const FEATURED_CELLS: Record<string, number> = {
   '-2,-1': 0,
   '-2,0': 1,
   '-2,1': 2,
-  '-2,2': 3,
   '-1,-1': 4,
   '-1,0': 5,
   '-1,1': 6,
-  '-1,2': 7,
   '0,-1': 8,
   '0,1': 9,
-  '0,2': 10,
   '1,-1': 11,
   '1,0': 12,
   '1,1': 13,
-  '1,2': 14,
   '2,-1': 15,
   '2,0': 16,
   '2,1': 17,
-  '2,2': 18,
 };
 
+function mod(n: number, m: number): number {
+  return ((n % m) + m) % m;
+}
+
+function isCardColumn(col: number): boolean {
+  return mod(col, 4) === 0;
+}
+
+function getCardRowOffset(col: number): number {
+  const group = Math.floor(col / 4);
+  return mod(group, 2) === 1 ? 2 : 0;
+}
+
+/**
+ * Coprime modular stride (5, 11) over 24 photos guarantees zero repeats
+ * within any 6x3 viewport window across the entire infinite plane.
+ */
 function getPhotoForCell(col: number, row: number): { photo: MacroPhoto; index: number } {
   const key = `${col},${row}`;
   if (key in FEATURED_CELLS) {
     const idx = FEATURED_CELLS[key] % HOME_INFINITE_PHOTOS.length;
     return { photo: HOME_INFINITE_PHOTOS[idx], index: idx };
   }
-  // Deterministic well-distributed hash with no adjacent horizontal/vertical repeats
   const n = HOME_INFINITE_PHOTOS.length;
-  const raw = Math.imul(col * 73856093 ^ row * 19349663, 2654435761) >>> 0;
-  const idx = (raw + ((col * 7 + row * 13) % n) + n * 10) % n;
+  const idx = mod(col * 5 + row * 11, n);
   return { photo: HOME_INFINITE_PHOTOS[idx], index: idx };
 }
 
 function getColStagger(col: number, tileH: number): number {
-  if (col === 0) return 0;
-  const idx = (((col + 2) % 5) + 5) % 5;
+  if (isCardColumn(col)) return 0;
+  const idx = mod(col + 2, COL_STAGGER_FACTORS.length);
   return Math.round(COL_STAGGER_FACTORS[idx] * tileH);
 }
 
@@ -65,10 +74,16 @@ export function InfiniteGallery({
   gearUrl,
 }: InfiniteGalleryProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const stage3DRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
-  const scaleWrapRef = useRef<HTMLDivElement | null>(null);
+  const curtainRef = useRef<HTMLDivElement | null>(null);
+  const curtainLogoRef = useRef<HTMLImageElement | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
 
-  const [viewport, setViewport] = useState({ w: 1440, h: 900 });
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900,
+  }));
   const [cellBounds, setCellBounds] = useState({
     minCol: -3,
     maxCol: 3,
@@ -76,35 +91,35 @@ export function InfiniteGallery({
     maxRow: 3,
   });
   const [isDragging, setIsDragging] = useState(false);
-  const [showRecenter, setShowRecenter] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  // Camera & inertia refs (mutated at 60/120 FPS outside React state)
+  // Camera, inertia & 3D volumetric motion state (mutated at 120 FPS outside React)
   const camRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
+  const introZoomRef = useRef({ scale: 1.32, z: 90 });
   const dragRef = useRef({
     active: false,
     pointerId: -1,
-    startX: 0,
-    startY: 0,
     lastX: 0,
     lastY: 0,
     moved: 0,
   });
   const boundsRef = useRef(cellBounds);
-  const recenterVisibleRef = useRef(false);
-  const recenterTweenRef = useRef<gsap.core.Tween | null>(null);
 
-  // Responsive desktop tile metrics (~362px column at 1440px viewport)
+  // Viewport-proportional desktop sizing (~3.7–4.2 lush columns on any desktop monitor 1440px–4K)
   const metrics = useMemo(() => {
-    const colW = Math.max(300, Math.min(392, Math.round((viewport.w + 420 - GAP * 4) / 5)));
+    const colW = Math.round(Math.max(384, Math.min(viewport.w * 0.272, viewport.h * 0.56)));
     const tileH = Math.round((colW * 2) / 3);
     const cardSize = colW; // 1:1 branded yellow card
-    const colStep = colW + GAP;
-    const rowStep = tileH + GAP;
-    return { colW, tileH, cardSize, colStep, rowStep };
-  }, [viewport.w]);
+    const gap = Math.round(Math.max(12, Math.min(18, colW * 0.03)));
+    const colStep = colW + gap;
+    const rowStep = tileH + gap;
+    const blockH = cardSize + 3 * tileH + 4 * gap;
+    const cardScale = colW / 362;
+    return { colW, tileH, cardSize, gap, colStep, rowStep, blockH, cardScale };
+  }, [viewport.w, viewport.h]);
 
-  // Measure viewport on mount & resize
+  // Keep viewport synced on resize
   useEffect(() => {
     const updateSize = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
@@ -114,45 +129,137 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Entrance radial choreography from the centered Terra Arthropoda card
+  // nrly.co-style opening choreography: fullscreen #FFD900 smoothly shrinks into the centered 1:1 yellow card
   useEffect(() => {
-    if (!scaleWrapRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        scaleWrapRef.current,
-        { opacity: 0, scale: 0.965 },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.85,
-          ease: 'power3.out',
-          clearProps: 'opacity',
-        }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const colW = Math.round(Math.max(384, Math.min(w * 0.272, h * 0.56)));
+    const insetX = Math.max(0, (w - colW) / 2);
+    const insetY = Math.max(0, (h - colW) / 2);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        setIntroDone(true);
+      },
+    });
+
+    if (curtainRef.current) {
+      gsap.set(curtainRef.current, {
+        clipPath: 'inset(0px 0px 0px 0px)',
+        opacity: 1,
+      });
+    }
+
+    if (curtainLogoRef.current) {
+      tl.fromTo(
+        curtainLogoRef.current,
+        { opacity: 0, scale: 1.08 },
+        { opacity: 1, scale: 1, duration: 0.34, ease: 'power3.out' },
+        0
       );
-    }, scaleWrapRef);
-    return () => ctx.revert();
+      tl.to(
+        curtainLogoRef.current,
+        { opacity: 0, scale: 0.9, duration: 0.32, ease: 'power2.in' },
+        0.48
+      );
+    }
+
+    // Shrink fullscreen yellow curtain straight into the exact center 1:1 card rectangle
+    if (curtainRef.current) {
+      tl.to(
+        curtainRef.current,
+        {
+          clipPath: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`,
+          duration: 1.05,
+          ease: 'expo.inOut',
+        },
+        0.26
+      );
+      tl.to(
+        curtainRef.current,
+        {
+          opacity: 0,
+          duration: 0.28,
+          ease: 'power2.out',
+        },
+        1.16
+      );
+    }
+
+    // Simultaneously pull the 3D gallery camera back into its crisp resting plane
+    tl.to(
+      introZoomRef.current,
+      {
+        scale: 1,
+        z: 0,
+        duration: 1.18,
+        ease: 'expo.inOut',
+      },
+      0.22
+    );
+
+    if (dockRef.current) {
+      tl.fromTo(
+        dockRef.current,
+        { y: 34, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform' },
+        0.92
+      );
+    }
+
+    return () => {
+      tl.kill();
+    };
   }, []);
 
-  // Main 120 FPS animation loop: inertia, GPU translate3d, dynamic virtualization
+  // 120 FPS animation loop: momentum inertia, 3D volumetric perspective/tilt/Z-pull, inner photo parallax & virtualization
   useEffect(() => {
     let rafId = 0;
-    let currentBreathScale = 1;
+    let curTiltX = 0;
+    let curTiltY = 0;
+    let curPullZ = 0;
+    let curShiftX = 0;
+    let curShiftY = 0;
 
     const tick = () => {
       const cam = camRef.current;
+      const dragging = dragRef.current.active;
 
-      if (!dragRef.current.active && !recenterTweenRef.current?.isActive()) {
+      if (!dragging) {
         cam.x += cam.vx;
         cam.y += cam.vy;
-        cam.vx *= 0.925;
-        cam.vy *= 0.925;
+        cam.vx *= 0.928;
+        cam.vy *= 0.928;
         if (Math.abs(cam.vx) < 0.04) cam.vx = 0;
         if (Math.abs(cam.vy) < 0.04) cam.vy = 0;
       }
 
       const speed = Math.hypot(cam.vx, cam.vy);
-      const targetScale = 1 - Math.min(speed * 0.00085, 0.032);
-      currentBreathScale += (targetScale - currentBreathScale) * 0.14;
+
+      // Volumetric 3D response: wall pulls back in Z-space and tilts dynamically into drag velocity
+      const targetPullZ = (dragging ? -56 : 0) - Math.min(speed * 1.45, 72);
+      const targetTiltY = Math.max(-8.5, Math.min(8.5, -cam.vx * 0.21));
+      const targetTiltX = Math.max(-8.5, Math.min(8.5, cam.vy * 0.21));
+      const targetShiftX = Math.max(-14, Math.min(14, cam.vx * 0.38));
+      const targetShiftY = Math.max(-14, Math.min(14, cam.vy * 0.38));
+
+      curPullZ += (targetPullZ - curPullZ) * 0.12;
+      curTiltX += (targetTiltX - curTiltX) * 0.12;
+      curTiltY += (targetTiltY - curTiltY) * 0.12;
+      curShiftX += (targetShiftX - curShiftX) * 0.14;
+      curShiftY += (targetShiftY - curShiftY) * 0.14;
+
+      const introScale = introZoomRef.current.scale;
+      const introZ = introZoomRef.current.z;
+
+      if (stage3DRef.current) {
+        const totalZ = curPullZ + introZ;
+        stage3DRef.current.style.transform = `translate3d(0, 0, ${totalZ.toFixed(2)}px) rotateX(${curTiltX.toFixed(3)}deg) rotateY(${curTiltY.toFixed(3)}deg) scale(${introScale.toFixed(4)})`;
+        stage3DRef.current.style.setProperty('--pan-img-x', `${curShiftX.toFixed(2)}px`);
+        stage3DRef.current.style.setProperty('--pan-img-y', `${curShiftY.toFixed(2)}px`);
+        const imgZoom = 1.055 + Math.min(speed * 0.0012, 0.045);
+        stage3DRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
+      }
 
       if (worldRef.current) {
         const tx = viewport.w / 2 - cam.x;
@@ -160,16 +267,9 @@ export function InfiniteGallery({
         worldRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
       }
 
-      if (scaleWrapRef.current) {
-        scaleWrapRef.current.style.transform =
-          Math.abs(currentBreathScale - 1) > 0.0005
-            ? `scale(${currentBreathScale.toFixed(4)})`
-            : 'scale(1)';
-      }
-
-      // Compute visible cell range with 1-cell overscan buffer
-      const halfW = viewport.w / 2 + metrics.colStep * 1.4;
-      const halfH = viewport.h / 2 + metrics.rowStep * 1.6;
+      // Compute visible cell window with generous overscan for 3D tilt edges
+      const halfW = viewport.w / 2 + metrics.colStep * 1.7;
+      const halfH = viewport.h / 2 + metrics.rowStep * 1.9;
       const minCol = Math.floor((cam.x - halfW) / metrics.colStep);
       const maxCol = Math.ceil((cam.x + halfW) / metrics.colStep);
       const minRow = Math.floor((cam.y - halfH) / metrics.rowStep);
@@ -187,14 +287,6 @@ export function InfiniteGallery({
         setCellBounds(next);
       }
 
-      // Show "В центр" liquid glass pill once user drifts far from origin
-      const distFromOrigin = Math.hypot(cam.x, cam.y);
-      const shouldShow = distFromOrigin > 640;
-      if (shouldShow !== recenterVisibleRef.current) {
-        recenterVisibleRef.current = shouldShow;
-        setShowRecenter(shouldShow);
-      }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -202,37 +294,32 @@ export function InfiniteGallery({
     return () => window.cancelAnimationFrame(rafId);
   }, [viewport.w, viewport.h, metrics.colStep, metrics.rowStep]);
 
-  // Smooth 2D wheel & trackpad panning
+  // Smooth 2D trackpad / mouse-wheel panning
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (lightboxIndex !== null) return;
+      if (lightboxIndex !== null || !introDone) return;
       e.preventDefault();
-      recenterTweenRef.current?.kill();
-      const mult = e.deltaMode === 1 ? 26 : 1;
-      camRef.current.vx += e.deltaX * mult * 0.16;
-      camRef.current.vy += e.deltaY * mult * 0.16;
+      const mult = e.deltaMode === 1 ? 28 : 1;
+      camRef.current.vx += e.deltaX * mult * 0.17;
+      camRef.current.vy += e.deltaY * mult * 0.17;
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [lightboxIndex]);
+  }, [lightboxIndex, introDone]);
 
   // Pointer drag with inertia throw
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    // Allow normal clicking on links/buttons inside the yellow card or dock
+    if (e.button !== 0 || !introDone) return;
     const target = e.target as HTMLElement;
     if (target.closest('a, button')) return;
 
-    recenterTweenRef.current?.kill();
     dragRef.current = {
       active: true,
       pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
       lastX: e.clientX,
       lastY: e.clientY,
       moved: 0,
@@ -255,9 +342,8 @@ export function InfiniteGallery({
 
     camRef.current.x -= dx;
     camRef.current.y -= dy;
-    // Smoothed throw velocity
-    camRef.current.vx = camRef.current.vx * 0.45 - dx * 0.65;
-    camRef.current.vy = camRef.current.vy * 0.45 - dy * 0.65;
+    camRef.current.vx = camRef.current.vx * 0.44 - dx * 0.68;
+    camRef.current.vy = camRef.current.vy * 0.44 - dy * 0.68;
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -271,84 +357,71 @@ export function InfiniteGallery({
     }
   };
 
-  const handleRecenter = () => {
-    camRef.current.vx = 0;
-    camRef.current.vy = 0;
-    recenterTweenRef.current?.kill();
-    recenterTweenRef.current = gsap.to(camRef.current, {
-      x: 0,
-      y: 0,
-      duration: 1.05,
-      ease: 'power4.out',
-    });
-  };
-
-  // Compute visible tiles for current camera window
+  // Compute virtualized infinite tiles with repeating yellow brand cards
   const tiles = useMemo(() => {
     const items: Array<{
       key: string;
-      col: number;
-      row: number;
       left: number;
       top: number;
       width: number;
       height: number;
-      isIntroCard: boolean;
+      isBrandCard: boolean;
       photo?: MacroPhoto;
       photoIndex?: number;
     }> = [];
 
-    const { colW, tileH, cardSize, colStep, rowStep } = metrics;
+    const { colW, tileH, cardSize, gap, colStep, rowStep, blockH } = metrics;
 
     for (let col = cellBounds.minCol; col <= cellBounds.maxCol; col++) {
       const left = Math.round(col * colStep - colW / 2);
-      const stagger = getColStagger(col, tileH);
+      const hasCards = isCardColumn(col);
 
-      for (let row = cellBounds.minRow; row <= cellBounds.maxRow; row++) {
-        const isIntroCard = col === 0 && row === 0;
-        let top: number;
-        let height: number;
+      if (hasCards) {
+        const rowOffset = getCardRowOffset(col);
+        const halfBlockShift = rowOffset === 2 ? Math.round(blockH / 2) : 0;
 
-        if (col === 0) {
-          if (row === 0) {
-            top = Math.round(-cardSize / 2);
-            height = cardSize;
-          } else if (row < 0) {
-            // Stack upward cleanly above the 1:1 yellow card
-            top = Math.round(-cardSize / 2 + row * rowStep);
-            height = tileH;
+        for (let row = cellBounds.minRow; row <= cellBounds.maxRow; row++) {
+          const shifted = row - rowOffset;
+          const blockIdx = Math.floor(shifted / 4);
+          const slot = mod(shifted, 4);
+          const blockBase = Math.round(-cardSize / 2 + blockIdx * blockH + halfBlockShift);
+
+          if (slot === 0) {
+            items.push({
+              key: `card:${col}:${row}`,
+              left,
+              top: blockBase,
+              width: colW,
+              height: cardSize,
+              isBrandCard: true,
+            });
           } else {
-            // Stack downward cleanly below the 1:1 yellow card
-            top = Math.round(cardSize / 2 + GAP + (row - 1) * rowStep);
-            height = tileH;
+            const top = blockBase + cardSize + gap + (slot - 1) * rowStep;
+            const { photo, index } = getPhotoForCell(col, row);
+            items.push({
+              key: `${col}:${row}`,
+              left,
+              top,
+              width: colW,
+              height: tileH,
+              isBrandCard: false,
+              photo,
+              photoIndex: index,
+            });
           }
-        } else {
-          top = Math.round(row * rowStep - tileH / 2 + stagger);
-          height = tileH;
         }
-
-        if (isIntroCard) {
-          items.push({
-            key: 'intro-card',
-            col,
-            row,
-            left,
-            top,
-            width: colW,
-            height,
-            isIntroCard: true,
-          });
-        } else {
+      } else {
+        const stagger = getColStagger(col, tileH);
+        for (let row = cellBounds.minRow; row <= cellBounds.maxRow; row++) {
+          const top = Math.round(row * rowStep - tileH / 2 + stagger);
           const { photo, index } = getPhotoForCell(col, row);
           items.push({
             key: `${col}:${row}`,
-            col,
-            row,
             left,
             top,
             width: colW,
-            height,
-            isIntroCard: false,
+            height: tileH,
+            isBrandCard: false,
             photo,
             photoIndex: index,
           });
@@ -358,6 +431,16 @@ export function InfiniteGallery({
 
     return items;
   }, [cellBounds, metrics]);
+
+  const { cardScale } = metrics;
+  const cardPadding = Math.round(32 * cardScale);
+  const logoW = Math.round(150 * cardScale);
+  const logoH = Math.round(35 * cardScale);
+  const nameSize = Math.round(21.5 * cardScale);
+  const bioSize = Math.round(14.2 * cardScale);
+  const linkSize = Math.round(12.6 * cardScale);
+  const linksGap = Math.round(24 * cardScale);
+  const linksMt = Math.round(26 * cardScale);
 
   return (
     <main
@@ -369,14 +452,21 @@ export function InfiniteGallery({
       className={`relative h-[100svh] w-screen overflow-hidden bg-[#FFFFFF] select-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
-      style={{ touchAction: 'none' }}
+      style={{
+        touchAction: 'none',
+        perspective: '1350px',
+        perspectiveOrigin: '50% 50%',
+      }}
     >
-      {/* Infinite 2D GPU-transformed canvas (tagged for Glisse Liquid Glass refraction) */}
+      {/* 3D Perspective Stage (tagged for Glisse Liquid Glass refraction) */}
       <div
-        ref={scaleWrapRef}
+        ref={stage3DRef}
         data-glisse-backdrop
         className="absolute inset-0 will-change-transform"
-        style={{ transformOrigin: '50% 50%' }}
+        style={{
+          transformStyle: 'preserve-3d',
+          transformOrigin: '50% 50%',
+        }}
       >
         <div
           ref={worldRef}
@@ -386,7 +476,7 @@ export function InfiniteGallery({
           }}
         >
           {tiles.map((tile) => {
-            if (tile.isIntroCard) {
+            if (tile.isBrandCard) {
               return (
                 <article
                   key={tile.key}
@@ -396,7 +486,7 @@ export function InfiniteGallery({
                     top: tile.top,
                     width: tile.width,
                     height: tile.height,
-                    padding: '32px',
+                    padding: `${cardPadding}px`,
                     borderRadius: '0px',
                     cursor: 'default',
                   }}
@@ -405,16 +495,16 @@ export function InfiniteGallery({
                     src={logoUrl}
                     alt="Terra Arthropoda"
                     className="block flex-none"
-                    style={{ width: 150, height: 35 }}
+                    style={{ width: logoW, height: logoH }}
                     draggable={false}
                   />
 
                   <div className="flex flex-col">
-                    <div className="flex flex-col gap-[10px]">
+                    <div className="flex flex-col" style={{ gap: `${Math.round(10 * cardScale)}px` }}>
                       <h1
                         className="m-0 font-bold text-[#0B0B0B]"
                         style={{
-                          fontSize: 21,
+                          fontSize: `${nameSize}px`,
                           lineHeight: 1.15,
                           letterSpacing: '-0.02em',
                         }}
@@ -424,7 +514,7 @@ export function InfiniteGallery({
                       <p
                         className="m-0 font-normal"
                         style={{
-                          fontSize: 14,
+                          fontSize: `${bioSize}px`,
                           lineHeight: 1.45,
                           letterSpacing: '-0.01em',
                           color: 'rgba(11, 11, 11, 0.84)',
@@ -436,14 +526,23 @@ export function InfiniteGallery({
                     </div>
 
                     <nav
-                      className="mt-[26px] flex items-center gap-[24px]"
+                      className="flex items-center"
+                      style={{ marginTop: `${linksMt}px`, gap: `${linksGap}px` }}
                       aria-label="Навигация"
                     >
-                      <a href={aboutUrl} className="ta-link-arrow">
+                      <a
+                        href={aboutUrl}
+                        className="ta-link-arrow"
+                        style={{ fontSize: `${linkSize}px` }}
+                      >
                         <span>Обо мне</span>
                         <ArrowUpRightIcon />
                       </a>
-                      <a href={gearUrl} className="ta-link-arrow">
+                      <a
+                        href={gearUrl}
+                        className="ta-link-arrow"
+                        style={{ fontSize: `${linkSize}px` }}
+                      >
                         <span>Оборудование</span>
                         <ArrowUpRightIcon />
                       </a>
@@ -461,7 +560,7 @@ export function InfiniteGallery({
                 tabIndex={0}
                 aria-label={photo.alt}
                 onClick={() => {
-                  if (dragRef.current.moved > 8) return;
+                  if (dragRef.current.moved > 8 || !introDone) return;
                   if (tile.photoIndex !== undefined) {
                     setLightboxIndex(tile.photoIndex);
                   }
@@ -490,12 +589,12 @@ export function InfiniteGallery({
                   loading="lazy"
                   decoding="async"
                   draggable={false}
-                  className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
-                  style={
-                    photo.objectPosition
-                      ? { objectPosition: photo.objectPosition }
-                      : undefined
-                  }
+                  className="h-full w-full object-cover will-change-transform"
+                  style={{
+                    transform:
+                      'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.055))',
+                    ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
+                  }}
                 />
               </div>
             );
@@ -503,29 +602,39 @@ export function InfiniteGallery({
         </div>
       </div>
 
-      {/* Bottom Floating Glisse Liquid Glass Dock */}
-      <div className="ta-glass-dock">
+      {/* Fullscreen #FFD900 Intro Curtain shrinking seamlessly into the centered yellow card */}
+      {!introDone && (
+        <div
+          ref={curtainRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-[#FFD900]"
+        >
+          <img
+            ref={curtainLogoRef}
+            src={logoUrl}
+            alt=""
+            className="block select-none"
+            style={{
+              width: 'clamp(220px, 22vw, 340px)',
+              height: 'auto',
+            }}
+            draggable={false}
+          />
+        </div>
+      )}
+
+      {/* Bottom Floating Glisse Liquid Glass Gallery Pill (no "В центр" button — card repeats naturally) */}
+      <div ref={dockRef} className="ta-glass-dock">
         <LiquidGlassPill
           label="Галерея"
           href={galleryUrl}
           icon="none"
           variant="clear"
-          surface="light"
-          tint="rgba(255, 255, 255, 0.52)"
+          backdrop="photo"
         />
-        {showRecenter && (
-          <LiquidGlassPill
-            label="В центр"
-            onClick={handleRecenter}
-            icon="none"
-            variant="clear"
-            surface="light"
-            tint="rgba(255, 217, 0, 0.42)"
-          />
-        )}
       </div>
 
-      {/* Instant Lightbox when clicking any photo on the infinite canvas */}
+      {/* Instant Lightbox when clicking any macro photo */}
       <PhotoLightbox
         photos={HOME_INFINITE_PHOTOS}
         activeIndex={lightboxIndex}

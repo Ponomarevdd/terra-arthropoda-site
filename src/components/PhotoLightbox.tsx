@@ -61,7 +61,7 @@ export function PhotoLightbox({
     if (!isOpen || !imgRef.current || direction === 0) return;
     gsap.fromTo(
       imgRef.current,
-      { x: direction * 36, opacity: 0, scale: 0.985 },
+      { x: direction * 40, opacity: 0, scale: 0.985 },
       { x: 0, opacity: 1, scale: 1, duration: 0.36, ease: 'power3.out', clearProps: 'transform' }
     );
   }, [activeIndex, direction, isOpen]);
@@ -106,7 +106,7 @@ export function PhotoLightbox({
       aria-modal="true"
       aria-label="Просмотр фотографии"
       className="fixed inset-0 z-[90] flex items-center justify-center bg-[#FFFFFF]"
-      style={{ padding: '40px 116px 104px' }}
+      style={{ padding: '44px 136px 124px' }}
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -124,8 +124,8 @@ export function PhotoLightbox({
           crossOrigin="anonymous"
           className="block h-auto w-auto select-none object-contain"
           style={{
-            maxWidth: 'calc(100vw - 232px)',
-            maxHeight: 'calc(100vh - 144px)',
+            maxWidth: 'calc(100vw - 272px)',
+            maxHeight: 'calc(100vh - 168px)',
             borderRadius: '0px',
           }}
           draggable={false}
@@ -135,14 +135,14 @@ export function PhotoLightbox({
       {/* Left / Right Glisse Liquid Glass circular arrows */}
       {photos.length > 1 && (
         <>
-          <div className="fixed left-8 top-1/2 z-[95] -translate-y-1/2">
+          <div className="fixed left-9 top-1/2 z-[95] -translate-y-1/2">
             <LiquidGlassCircleButton
               direction="prev"
               onClick={goPrev}
               ariaLabel="Предыдущее фото"
             />
           </div>
-          <div className="fixed right-8 top-1/2 z-[95] -translate-y-1/2">
+          <div className="fixed right-9 top-1/2 z-[95] -translate-y-1/2">
             <LiquidGlassCircleButton
               direction="next"
               onClick={goNext}
@@ -158,8 +158,8 @@ export function PhotoLightbox({
           label="Закрыть"
           icon="close"
           onClick={onClose}
-          variant="regular"
-          surface="light"
+          variant="clear"
+          backdrop="white"
         />
       </div>
     </div>

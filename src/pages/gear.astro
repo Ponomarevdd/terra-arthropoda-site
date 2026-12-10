@@ -8,21 +8,21 @@ import { withBase } from '../utils/paths';
 <BaseLayout title="Оборудование — Terra Arthropoda" smoothScroll={true}>
   <main
     data-glisse-backdrop
-    class="mx-auto grid w-full max-w-[1200px] items-start"
-    style="padding: 72px 40px 124px; grid-template-columns: 360px minmax(0, 1fr); gap: 72px;"
+    class="mx-auto grid w-full items-start"
+    style="max-width: clamp(1280px, 84vw, 1620px); padding: clamp(80px, 6vw, 112px) clamp(44px, 3.6vw, 72px) clamp(136px, 10vw, 176px); grid-template-columns: clamp(390px, 28vw, 500px) minmax(0, 1fr); gap: clamp(72px, 5.5vw, 112px);"
   >
     <!-- Left Editorial Column -->
-    <aside class="flex flex-col gap-7">
-      <header class="flex flex-col gap-4" data-reveal>
+    <aside class="flex flex-col gap-8">
+      <header class="flex flex-col gap-5" data-reveal>
         <h1
           class="m-0 font-bold text-[#0B0B0B]"
-          style="font-size: 48px; line-height: 1.02; letter-spacing: -0.03em;"
+          style="font-size: clamp(52px, 3.8vw, 68px); line-height: 1.02; letter-spacing: -0.03em;"
         >
           Оборудование
         </h1>
         <p
           class="m-0 font-normal"
-          style="font-size: 16px; line-height: 1.55; color: rgba(11, 11, 11, 0.72);"
+          style="font-size: clamp(17px, 1.18vw, 20.5px); line-height: 1.55; color: rgba(11, 11, 11, 0.72);"
         >
           Я&nbsp;не&nbsp;использую штатив и&nbsp;макрорельсы, поэтому все мои фотографии сделаны
           с&nbsp;рук. Система Micro 4/3 заточена под макро и&nbsp;позволяет снимать легко
@@ -33,23 +33,23 @@ import { withBase } from '../utils/paths';
     </aside>
 
     <!-- Right Column: optically aligned to the bottom baseline of Оборудование -->
-    <section class="flex flex-col gap-[52px] pt-[23px]">
+    <section class="flex flex-col gap-14" style="padding-top: clamp(25px, 1.9vw, 34px);">
       <!-- Primary Macro Kit -->
-      <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-6">
         <div class="flex items-center gap-3" data-reveal>
           <h2
             class="m-0 font-medium text-[#0B0B0B]"
-            style="font-size: 20px; line-height: 1.2; letter-spacing: -0.015em;"
+            style="font-size: clamp(22px, 1.52vw, 27px); line-height: 1.2; letter-spacing: -0.015em;"
           >
             Основной набор
           </h2>
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-2 gap-5">
           {PRIMARY_GEAR.map((item) => (
-            <article class="group flex flex-col gap-[14px]" data-reveal>
+            <article class="group flex flex-col gap-4" data-reveal>
               <div
-                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-6"
+                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-7"
                 style="aspect-ratio: 5 / 4; border-radius: 0px;"
               >
                 <img
@@ -61,16 +61,16 @@ import { withBase } from '../utils/paths';
                   class="max-h-full max-w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"
                 />
               </div>
-              <div class="flex flex-col gap-1">
+              <div class="flex flex-col gap-1.5">
                 <span
-                  class="text-[11px] font-medium uppercase text-[#8E8E8E]"
-                  style="line-height: 1.2; letter-spacing: 0.06em;"
+                  class="font-medium uppercase text-[#8E8E8E]"
+                  style="font-size: clamp(11.5px, 0.8vw, 13.5px); line-height: 1.2; letter-spacing: 0.06em;"
                 >
                   {item.role}
                 </span>
                 <h3
                   class="m-0 font-medium text-[#0B0B0B]"
-                  style="font-size: 15px; line-height: 1.35; letter-spacing: -0.01em;"
+                  style="font-size: clamp(16px, 1.12vw, 19px); line-height: 1.35; letter-spacing: -0.01em;"
                 >
                   {item.name}
                 </h3>
@@ -81,21 +81,21 @@ import { withBase } from '../utils/paths';
       </div>
 
       <!-- Additional Gear -->
-      <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-6">
         <div class="flex items-center gap-3" data-reveal>
           <h2
             class="m-0 font-medium text-[#0B0B0B]"
-            style="font-size: 20px; line-height: 1.2; letter-spacing: -0.015em;"
+            style="font-size: clamp(22px, 1.52vw, 27px); line-height: 1.2; letter-spacing: -0.015em;"
           >
             Дополнительное оборудование
           </h2>
         </div>
 
-        <div class="grid grid-cols-3 gap-4">
+        <div class="grid grid-cols-3 gap-5">
           {ADDITIONAL_GEAR.map((item) => (
-            <article class="group flex flex-col gap-[14px]" data-reveal>
+            <article class="group flex flex-col gap-4" data-reveal>
               <div
-                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-6"
+                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-7"
                 style="aspect-ratio: 5 / 4; border-radius: 0px;"
               >
                 <img
@@ -107,16 +107,16 @@ import { withBase } from '../utils/paths';
                   class="max-h-full max-w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
                 />
               </div>
-              <div class="flex flex-col gap-1">
+              <div class="flex flex-col gap-1.5">
                 <span
-                  class="text-[11px] font-medium uppercase text-[#8E8E8E]"
-                  style="line-height: 1.2; letter-spacing: 0.06em;"
+                  class="font-medium uppercase text-[#8E8E8E]"
+                  style="font-size: clamp(11.5px, 0.8vw, 13.5px); line-height: 1.2; letter-spacing: 0.06em;"
                 >
                   {item.role}
                 </span>
                 <h3
                   class="m-0 font-medium text-[#0B0B0B]"
-                  style="font-size: 15px; line-height: 1.35; letter-spacing: -0.01em;"
+                  style="font-size: clamp(16px, 1.12vw, 19px); line-height: 1.35; letter-spacing: -0.01em;"
                 >
                   {item.name}
                 </h3>
@@ -133,7 +133,7 @@ import { withBase } from '../utils/paths';
     label="Назад"
     href={withBase('')}
     icon="back"
-    variant="regular"
-    surface="light"
+    variant="clear"
+    backdrop="white"
   />
 </BaseLayout>

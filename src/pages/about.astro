@@ -7,23 +7,26 @@ import { withBase } from '../utils/paths';
 
 <BaseLayout title="Обо мне — Terra Arthropoda" smoothScroll={true}>
   <main
-    class="mx-auto grid w-full max-w-[1200px] items-start"
-    style="padding: 72px 40px 124px; grid-template-columns: 360px minmax(0, 1fr); gap: 72px;"
+    class="mx-auto grid w-full items-start"
+    style="max-width: clamp(1280px, 84vw, 1620px); padding: clamp(80px, 6vw, 112px) clamp(44px, 3.6vw, 72px) clamp(136px, 10vw, 176px); grid-template-columns: clamp(390px, 28vw, 500px) minmax(0, 1fr); gap: clamp(72px, 5.5vw, 112px);"
   >
     <!-- Left Editorial Column -->
-    <aside class="flex flex-col gap-7">
-      <header class="flex flex-col gap-4" data-reveal>
+    <aside class="flex flex-col gap-8">
+      <header class="flex flex-col gap-5" data-reveal>
         <h1
           class="m-0 font-bold text-[#0B0B0B]"
-          style="font-size: 48px; line-height: 1.02; letter-spacing: -0.03em;"
+          style="font-size: clamp(52px, 3.8vw, 68px); line-height: 1.02; letter-spacing: -0.03em;"
         >
           Обо мне
         </h1>
         <p
           class="m-0 font-normal"
-          style="font-size: 16px; line-height: 1.5; color: rgba(11, 11, 11, 0.72);"
+          style="font-size: clamp(17px, 1.18vw, 20.5px); line-height: 1.52; color: rgba(11, 11, 11, 0.72);"
         >
-          <strong class="mb-[6px] block text-[17px] font-bold text-[#0B0B0B]">
+          <strong
+            class="mb-2 block font-bold text-[#0B0B0B]"
+            style="font-size: clamp(18.5px, 1.28vw, 22px);"
+          >
             Дмитрий Пономарёв
           </strong>
           Макрофотограф-энтузиаст, UI/UX-дизайнер. Помимо макро иногда занимаюсь уличной
@@ -34,12 +37,12 @@ import { withBase } from '../utils/paths';
       <!-- Optically centered divider between bio text and КОНТАКТЫ -->
       <section
         aria-label="Контакты"
-        class="flex flex-col gap-3 border-t border-[#EBEBEB] pt-[31px]"
+        class="flex flex-col gap-3.5 border-t border-[#EBEBEB] pt-8"
         data-reveal
       >
         <span
-          class="text-[11px] font-medium uppercase text-[#8E8E8E]"
-          style="letter-spacing: 0.08em;"
+          class="font-medium uppercase text-[#8E8E8E]"
+          style="font-size: clamp(12px, 0.82vw, 14px); letter-spacing: 0.08em;"
         >
           Контакты
         </span>
@@ -47,7 +50,7 @@ import { withBase } from '../utils/paths';
           href="https://vk.com/terra_arthropoda"
           target="_blank"
           rel="noopener noreferrer"
-          class="group inline-flex items-center justify-between gap-4 py-[6px] text-[#0B0B0B]"
+          class="group inline-flex items-center justify-between gap-4 py-1.5 text-[#0B0B0B]"
         >
           <span class="ta-link-arrow">
             <span>Группа ВКонтакте</span>
@@ -70,7 +73,10 @@ import { withBase } from '../utils/paths';
                 stroke-width="20"></polyline>
             </svg>
           </span>
-          <span class="text-[13px] font-normal text-[#8E8E8E] transition-colors duration-200 group-hover:text-[#0B0B0B]">
+          <span
+            class="font-normal text-[#8E8E8E] transition-colors duration-200 group-hover:text-[#0B0B0B]"
+            style="font-size: clamp(14px, 0.96vw, 16.5px);"
+          >
             vk.com/terra_arthropoda
           </span>
         </a>
@@ -78,21 +84,21 @@ import { withBase } from '../utils/paths';
     </aside>
 
     <!-- Right Main Column -->
-    <section class="flex flex-col gap-[44px] pt-[7px]">
+    <section class="flex flex-col gap-12 pt-2">
       <div data-reveal>
         <AboutAccordion client:only="react" />
       </div>
 
-      <article class="flex max-w-[640px] flex-col gap-4" data-reveal>
+      <article class="flex max-w-[760px] flex-col gap-5" data-reveal>
         <h2
           class="m-0 font-medium text-[#0B0B0B]"
-          style="font-size: 20px; line-height: 1.25; letter-spacing: -0.015em;"
+          style="font-size: clamp(22px, 1.52vw, 27px); line-height: 1.25; letter-spacing: -0.015em;"
         >
           Мой подход к&nbsp;макрофотографии животных
         </h2>
         <p
           class="m-0 font-normal"
-          style="font-size: 16px; line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
+          style="font-size: clamp(17px, 1.18vw, 20.5px); line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
         >
           Ни&nbsp;одно животное, которое я&nbsp;фотографировал, не&nbsp;пострадало и&nbsp;не&nbsp;погибло
           во&nbsp;время съёмки. Почти все фотографии были сделаны в&nbsp;дикой природе, кроме тех
@@ -101,7 +107,7 @@ import { withBase } from '../utils/paths';
         </p>
         <p
           class="m-0 font-normal"
-          style="font-size: 16px; line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
+          style="font-size: clamp(17px, 1.18vw, 20.5px); line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
         >
           Я&nbsp;абсолютно против приклеивания, замораживания и&nbsp;тем более убийства животных
           ради хорошего кадра. Если у&nbsp;меня не&nbsp;получается сделать хороший снимок,
@@ -116,7 +122,7 @@ import { withBase } from '../utils/paths';
     label="Назад"
     href={withBase('')}
     icon="back"
-    variant="regular"
-    surface="light"
+    variant="clear"
+    backdrop="white"
   />
 </BaseLayout>
