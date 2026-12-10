@@ -407,8 +407,8 @@ export function InfiniteGallery({
   }, [introDone]);
 
   // 120 FPS silky camera loop:
-  // Smooth damped target->current camera lerp + gentle per-photo kinetic tilt/shift/blur while moving
-  // (no column parallax, no resting cursor parallax — crisp, calm Swiss grid at rest).
+  // Smooth damped target->current camera lerp + gentle per-photo kinetic tilt & inner shift while moving
+  // (no GPU blur filter toggles -> zero frame tearing or shimmer artifacts).
   useEffect(() => {
     let rafId = 0;
     let curTileRx = 0;
@@ -416,7 +416,6 @@ export function InfiniteGallery({
     let curTileScale = 1;
     let curImgX = 0;
     let curImgY = 0;
-    let curBlur = 0;
 
     const tick = () => {
       const cam = camRef.current;
@@ -448,14 +447,12 @@ export function InfiniteGallery({
       const targetTileScale = 1 - Math.min(speed * 0.0012, 0.038);
       const targetImgX = Math.max(-18, Math.min(18, actualVx * 0.52));
       const targetImgY = Math.max(-18, Math.min(18, actualVy * 0.52));
-      const targetBlur = speed > 8 ? Math.min((speed - 8) * 0.055, 1.5) : 0;
 
       curTileRx += (targetTileRx - curTileRx) * 0.11;
       curTileRy += (targetTileRy - curTileRy) * 0.11;
       curTileScale += (targetTileScale - curTileScale) * 0.11;
       curImgX += (targetImgX - curImgX) * 0.12;
       curImgY += (targetImgY - curImgY) * 0.12;
-      curBlur += (targetBlur - curBlur) * 0.14;
 
       if (stageRef.current) {
         stageRef.current.style.setProperty('--tile-rx', `${curTileRx.toFixed(3)}deg`);
@@ -466,10 +463,6 @@ export function InfiniteGallery({
 
         const imgZoom = 1.07 + Math.min(speed * 0.0012, 0.045);
         stageRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
-        stageRef.current.style.setProperty(
-          '--pan-blur',
-          curBlur > 0.06 ? `blur(${curBlur.toFixed(2)}px)` : 'none'
-        );
       }
 
       if (worldRef.current) {
@@ -857,6 +850,8 @@ export function InfiniteGallery({
                   borderRadius: '0px',
                   zIndex: 1,
                   transform: tileTransform,
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
                 }}
               >
                 <img
@@ -870,7 +865,8 @@ export function InfiniteGallery({
                   style={{
                     transform:
                       'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.07))',
-                    filter: 'var(--pan-blur, none)',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
                     ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
                   }}
                 />

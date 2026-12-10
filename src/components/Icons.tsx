@@ -6,12 +6,18 @@ interface IconProps {
 /**
  * Pixel-calibrated sharp Phosphor-inspired stroke icons:
  * strokeLinecap="butt" and strokeLinejoin="miter" for crisp editorial corners.
- * ArrowUpRightIcon uses a tight viewBox ("56 54 146 146") cropped flush to the
- * outer stroke edges so link underlines stop right at the exact arrow edge.
+ * ArrowUpRightIcon uses a viewBox ("50 48 152 152") with clean vertical headroom
+ * while staying flush at the right stroke edge so link underlines stop right at the arrow tip.
  */
 export function ArrowUpRightIcon({ className, strokeWidth = 19 }: IconProps) {
   return (
-    <svg viewBox="56 54 146 146" fill="none" aria-hidden="true" className={className}>
+    <svg
+      viewBox="50 48 152 152"
+      overflow="visible"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
       <line
         x1="64"
         y1="192"
