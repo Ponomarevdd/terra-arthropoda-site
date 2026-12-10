@@ -1,0 +1,107 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Disable document scroll for fullscreen interactive stages (Home 2D canvas, Locations switcher) */
+  lockedViewport?: boolean;
+  /** Enable Lenis smooth scroll on editorial/masonry scrollable pages */
+  smoothScroll?: boolean;
+  background?: string;
+}
+
+const {
+  title,
+  description = 'Terra Arthropoda — макрофотографии насекомых, пауков и прочих беспозвоночных в дикой природе. Дмитрий Пономарёв.',
+  lockedViewport = false,
+  smoothScroll = false,
+  background = '#FFFFFF',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="ru" data-locked={lockedViewport ? 'true' : 'false'} data-smooth={smoothScroll ? 'true' : 'false'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap"
+    />
+    <ClientRouter />
+  </head>
+  <body
+    style={`background:${background};${lockedViewport ? 'overflow:hidden;height:100svh;' : ''}`}
+  >
+    <slot />
+
+    <script>
+      import Lenis from 'lenis';
+      import gsap from 'gsap';
+      import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      let lenisInstance: Lenis | null = null;
+      let rafTick: ((time: number) => void) | null = null;
+
+      function teardownSmoothScroll() {
+        if (rafTick) {
+          gsap.ticker.remove(rafTick);
+          rafTick = null;
+        }
+        if (lenisInstance) {
+          lenisInstance.destroy();
+          lenisInstance = null;
+        }
+        ScrollTrigger.getAll().forEach((st) => st.kill());
+      }
+
+      function setupPage() {
+        teardownSmoothScroll();
+
+        const isSmooth = document.documentElement.dataset.smooth === 'true';
+        if (isSmooth) {
+          lenisInstance = new Lenis({
+            duration: 1.05,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smoothWheel: true,
+          });
+
+          lenisInstance.on('scroll', ScrollTrigger.update);
+          rafTick = (time: number) => {
+            lenisInstance?.raf(time * 1000);
+          };
+          gsap.ticker.add(rafTick);
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        // Reveal editorial [data-reveal] elements cleanly with GSAP
+        const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');
+        if (reveals.length > 0) {
+          gsap.fromTo(
+            reveals,
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.72,
+              ease: 'power3.out',
+              stagger: 0.06,
+              clearProps: 'transform',
+            }
+          );
+        }
+      }
+
+      document.addEventListener('astro:page-load', setupPage);
+      document.addEventListener('astro:before-swap', teardownSmoothScroll);
+    </script>
+  </body>
+</html>
