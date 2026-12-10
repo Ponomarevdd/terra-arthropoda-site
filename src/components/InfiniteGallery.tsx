@@ -167,8 +167,7 @@ export function InfiniteGallery({
   const worldRef = useRef<HTMLDivElement | null>(null);
   const sheetSvgRef = useRef<SVGSVGElement | null>(null);
   const sheetPathRef = useRef<SVGPathElement | null>(null);
-  const originLogoRef = useRef<HTMLImageElement | null>(null);
-  const originBottomRef = useRef<HTMLDivElement | null>(null);
+  const originContentRef = useRef<HTMLDivElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
 
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
@@ -221,21 +220,18 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Synchronized nrly.co opening choreography:
-  // 1. From frame 0, fullscreen #FFD900 sheet holds the scaled logo (top-left) and name/bio/links (bottom-left),
-  //    fading them cleanly onto the yellow screen right away while center photos finish decoding
-  // 2. Yellow sheet + logo + text ALL warp, skew, and shrink together along the exact nrly.co diagonal leaf curve (1.95s, power3.inOut)
+  // Synchronized nrly.co opening choreography (centered poster -> center card):
+  // 1. From frame 0, fullscreen #FFD900 sheet displays the scaled-up card composition right in the center,
+  //    fading it in cleanly while center photos finish decoding
+  // 2. Yellow sheet + centered logo/name/bio/links ALL warp, skew, and shrink together along the nrly.co
+  //    diagonal leaf curve (1.95s, power3.inOut) back into the exact center card
   // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet
-  // 4. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks seamlessly into the card
+  // 4. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks seamlessly into place
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const { colW, cardH } = computeCardDimensions(w, h);
-    const cardScale = colW / 362;
-    const cardPadding = Math.round(32 * cardScale);
-    const screenPadX = Math.round(Math.max(48, Math.min(w * 0.048, 96)));
-    const screenPadY = Math.round(Math.max(44, Math.min(h * 0.06, 84)));
-    const heroScale = Math.min(1.75, Math.max(1.48, (h / cardH) * 0.85));
+    const heroScale = Math.min(1.52, Math.max(1.32, (h * 0.76) / cardH));
 
     const sheetState = { uProgress: 1 };
 
@@ -255,60 +251,49 @@ export function InfiniteGallery({
         );
       }
 
-      // Ride and bend the top-left logo directly along the sheet's curving top-left surface
-      if (originLogoRef.current) {
-        const pTL = nrlyLocalProgress(0, 1, p);
+      // Keep card composition centered on the bending yellow sheet and morph it smoothly into the card
+      if (originContentRef.current) {
+        const pCenter = nrlyLocalProgress(0.5, 0.5, p);
+
+        // Visual centroid of the 4 moving corners of the yellow sheet
         const [tlX, tlY] = evalNrlyVertex(0, 1, p, w, h, colW, cardH);
-        const [topNextX, topNextY] = evalNrlyVertex(0.28, 1, p, w, h, colW, cardH);
-        const [leftNextX, leftNextY] = evalNrlyVertex(0, 0.72, p, w, h, colW, cardH);
-
-        const topAngle = (Math.atan2(topNextY - tlY, topNextX - tlX) * 180) / Math.PI;
-        const leftTilt = (Math.atan2(leftNextX - tlX, leftNextY - tlY) * 180) / Math.PI;
-
-        const tx = tlX + colW / 2 + (screenPadX - cardPadding) * pTL;
-        const ty = tlY + cardH / 2 + (screenPadY - cardPadding) * pTL;
-        const sc = 1 + (heroScale - 1) * pTL;
-
-        originLogoRef.current.style.transform =
-          `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) ` +
-          `perspective(1200px) skewY(${(topAngle * 0.72).toFixed(2)}deg) skewX(${(leftTilt * 0.55).toFixed(2)}deg) ` +
-          `scale(${sc.toFixed(4)})`;
-      }
-
-      // Ride and bend the bottom-left name + bio + links along the sheet's curving bottom-left surface
-      if (originBottomRef.current) {
-        const pBL = nrlyLocalProgress(0, 0, p);
+        const [trX, trY] = evalNrlyVertex(1, 1, p, w, h, colW, cardH);
+        const [brX, brY] = evalNrlyVertex(1, 0, p, w, h, colW, cardH);
         const [blX, blY] = evalNrlyVertex(0, 0, p, w, h, colW, cardH);
-        const [botNextX, botNextY] = evalNrlyVertex(0.28, 0, p, w, h, colW, cardH);
-        const [leftUpX, leftUpY] = evalNrlyVertex(0, 0.28, p, w, h, colW, cardH);
+        const cx = ((tlX + trX + brX + blX) / 4) * 0.55;
+        const cy = ((tlY + trY + brY + blY) / 4) * 0.55;
 
-        const botAngle = (Math.atan2(botNextY - blY, botNextX - blX) * 180) / Math.PI;
-        const leftTilt = (Math.atan2(blX - leftUpX, blY - leftUpY) * 180) / Math.PI;
+        // Local surface slope across the middle of the bending sheet
+        const [lX, lY] = evalNrlyVertex(0.25, 0.5, p, w, h, colW, cardH);
+        const [rX, rY] = evalNrlyVertex(0.75, 0.5, p, w, h, colW, cardH);
+        const [tX, tY] = evalNrlyVertex(0.5, 0.75, p, w, h, colW, cardH);
+        const [bX, bY] = evalNrlyVertex(0.5, 0.25, p, w, h, colW, cardH);
 
-        const tx = blX + colW / 2 + (screenPadX - cardPadding) * pBL;
-        const ty = blY - cardH / 2 - (screenPadY - cardPadding) * pBL;
-        const sc = 1 + (heroScale - 1) * pBL;
+        const horizAngle = (Math.atan2(rY - lY, rX - lX) * 180) / Math.PI;
+        const vertTilt = (Math.atan2(bX - tX, bY - tY) * 180) / Math.PI;
+        const sc = 1 + (heroScale - 1) * pCenter;
 
-        originBottomRef.current.style.transform =
-          `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) ` +
-          `perspective(1200px) skewY(${(botAngle * 0.62).toFixed(2)}deg) skewX(${(leftTilt * 0.48).toFixed(2)}deg) ` +
+        originContentRef.current.style.transform =
+          `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0) ` +
+          `perspective(1200px) skewY(${(horizAngle * 0.65).toFixed(2)}deg) skewX(${(vertTilt * 0.5).toFixed(2)}deg) ` +
           `scale(${sc.toFixed(4)})`;
       }
     };
 
-    // Place fullscreen yellow sheet + fullscreen-scaled logo & text immediately on frame 0
+    // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0
     updateSheetAndCopy();
 
-    const originEls = [originLogoRef.current, originBottomRef.current].filter(Boolean);
-    const fadeInTween = gsap.fromTo(
-      originEls,
-      { opacity: 0 },
-      {
-        opacity: 1,
-        duration: 0.46,
-        ease: 'power2.out',
-      }
-    );
+    const fadeInTween = originContentRef.current
+      ? gsap.fromTo(
+          originContentRef.current,
+          { opacity: 0 },
+          {
+            opacity: 1,
+            duration: 0.46,
+            ease: 'power2.out',
+          }
+        )
+      : null;
 
     let cancelled = false;
     let tl: gsap.core.Timeline | null = null;
@@ -322,19 +307,15 @@ export function InfiniteGallery({
           if (stageRef.current) {
             stageRef.current.style.setProperty('--intro-col-y', '0px');
           }
-          if (originLogoRef.current) {
-            originLogoRef.current.style.transform = '';
-            originLogoRef.current.style.opacity = '';
-          }
-          if (originBottomRef.current) {
-            originBottomRef.current.style.transform = '';
-            originBottomRef.current.style.opacity = '';
+          if (originContentRef.current) {
+            originContentRef.current.style.transform = '';
+            originContentRef.current.style.opacity = '';
           }
           setIntroDone(true);
         },
       });
 
-      // 1. Deforming yellow paper-sheet + attached logo & copy pull-in together (1.95s, power3.inOut)
+      // 1. Deforming yellow paper-sheet + centered logo & copy pull-in together (1.95s, power3.inOut)
       tl.to(
         sheetState,
         {
@@ -406,7 +387,7 @@ export function InfiniteGallery({
 
     return () => {
       cancelled = true;
-      fadeInTween.kill();
+      fadeInTween?.kill();
       tl?.kill();
     };
   }, []);
@@ -748,81 +729,81 @@ export function InfiniteGallery({
                         : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                   }}
                 >
-                  <img
-                    ref={tile.isOriginCard ? originLogoRef : undefined}
-                    src={logoUrl}
-                    alt="Terra Arthropoda"
-                    className={`block flex-none will-change-transform ${isOriginIntro ? 'opacity-0' : ''}`}
-                    style={{
-                      width: logoW,
-                      height: logoH,
-                      transformOrigin: 'left top',
-                    }}
-                    draggable={false}
-                  />
-
                   <div
-                    ref={tile.isOriginCard ? originBottomRef : undefined}
-                    className={`flex flex-col will-change-transform ${isOriginIntro ? 'opacity-0' : ''}`}
-                    style={{
-                      transformOrigin: 'left bottom',
-                    }}
+                    ref={tile.isOriginCard ? originContentRef : undefined}
+                    className={`flex h-full w-full flex-col justify-between will-change-transform ${
+                      isOriginIntro ? 'opacity-0' : ''
+                    }`}
+                    style={{ transformOrigin: '50% 50%' }}
                   >
-                    <div
-                      className="flex flex-col"
+                    <img
+                      src={logoUrl}
+                      alt="Terra Arthropoda"
+                      className="block flex-none"
                       style={{
-                        gap: `${Math.round(10 * cardScale)}px`,
+                        width: logoW,
+                        height: logoH,
                       }}
-                    >
-                      <h1
-                        className="m-0 font-bold text-[#0B0B0B]"
-                        style={{
-                          fontSize: `${nameSize}px`,
-                          lineHeight: 1.15,
-                          letterSpacing: '-0.02em',
-                        }}
-                      >
-                        Дмитрий Пономарёв
-                      </h1>
-                      <p
-                        className="m-0 font-normal"
-                        style={{
-                          fontSize: `${bioSize}px`,
-                          lineHeight: 1.45,
-                          letterSpacing: '-0.01em',
-                          color: 'rgba(11, 11, 11, 0.84)',
-                        }}
-                      >
-                        Макрофотограф насекомых, пауков и&nbsp;прочих беспозвоночных
-                        в&nbsp;дикой&nbsp;природе.
-                      </p>
-                    </div>
+                      draggable={false}
+                    />
 
-                    <nav
-                      className="flex items-center"
-                      style={{
-                        marginTop: `${linksMt}px`,
-                        gap: `${linksGap}px`,
-                      }}
-                      aria-label="Навигация"
-                    >
-                      <a
-                        href={aboutUrl}
-                        className="ta-link-arrow"
-                        style={{ fontSize: `${linkSize}px` }}
+                    <div className="flex flex-col">
+                      <div
+                        className="flex flex-col"
+                        style={{
+                          gap: `${Math.round(10 * cardScale)}px`,
+                        }}
                       >
-                        <span>Обо мне</span>
-                        <ArrowUpRightIcon />
-                      </a>
-                      <a
-                        href={gearUrl}
-                        className="ta-link-arrow"
-                        style={{ fontSize: `${linkSize}px` }}
+                        <h1
+                          className="m-0 font-bold text-[#0B0B0B]"
+                          style={{
+                            fontSize: `${nameSize}px`,
+                            lineHeight: 1.15,
+                            letterSpacing: '-0.02em',
+                          }}
+                        >
+                          Дмитрий Пономарёв
+                        </h1>
+                        <p
+                          className="m-0 font-normal"
+                          style={{
+                            fontSize: `${bioSize}px`,
+                            lineHeight: 1.45,
+                            letterSpacing: '-0.01em',
+                            color: 'rgba(11, 11, 11, 0.84)',
+                          }}
+                        >
+                          Макрофотограф насекомых, пауков и&nbsp;прочих беспозвоночных
+                          в&nbsp;дикой&nbsp;природе.
+                        </p>
+                      </div>
+
+                      <nav
+                        className="flex items-center"
+                        style={{
+                          marginTop: `${linksMt}px`,
+                          gap: `${linksGap}px`,
+                        }}
+                        aria-label="Навигация"
                       >
-                        <span>Оборудование</span>
-                        <ArrowUpRightIcon />
-                      </a>
-                    </nav>
+                        <a
+                          href={aboutUrl}
+                          className="ta-link-arrow"
+                          style={{ fontSize: `${linkSize}px` }}
+                        >
+                          <span>Обо мне</span>
+                          <ArrowUpRightIcon />
+                        </a>
+                        <a
+                          href={gearUrl}
+                          className="ta-link-arrow"
+                          style={{ fontSize: `${linkSize}px` }}
+                        >
+                          <span>Оборудование</span>
+                          <ArrowUpRightIcon />
+                        </a>
+                      </nav>
+                    </div>
                   </div>
                 </article>
               );
