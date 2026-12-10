@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AboutAccordion } from '../components/AboutAccordion';
+import { FloatingGlassDock } from '../components/LiquidGlassPill';
+import { withBase } from '../utils/paths';
+---
+
+<BaseLayout title="Обо мне — Terra Arthropoda" smoothScroll={true}>
+  <main
+    class="mx-auto grid w-full max-w-[1200px] items-start"
+    style="padding: 72px 40px 124px; grid-template-columns: 360px minmax(0, 1fr); gap: 72px;"
+  >
+    <!-- Left Editorial Column -->
+    <aside class="flex flex-col gap-7">
+      <header class="flex flex-col gap-4" data-reveal>
+        <h1
+          class="m-0 font-bold text-[#0B0B0B]"
+          style="font-size: 48px; line-height: 1.02; letter-spacing: -0.03em;"
+        >
+          Обо мне
+        </h1>
+        <p
+          class="m-0 font-normal"
+          style="font-size: 16px; line-height: 1.5; color: rgba(11, 11, 11, 0.72);"
+        >
+          <strong class="mb-[6px] block text-[17px] font-bold text-[#0B0B0B]">
+            Дмитрий Пономарёв
+          </strong>
+          Макрофотограф-энтузиаст, UI/UX-дизайнер. Помимо макро иногда занимаюсь уличной
+          фотографией и&nbsp;съёмкой птиц. Живу в&nbsp;Москве, родился в&nbsp;Екатеринбурге.
+        </p>
+      </header>
+
+      <!-- Optically centered divider between bio text and КОНТАКТЫ -->
+      <section
+        aria-label="Контакты"
+        class="flex flex-col gap-3 border-t border-[#EBEBEB] pt-[31px]"
+        data-reveal
+      >
+        <span
+          class="text-[11px] font-medium uppercase text-[#8E8E8E]"
+          style="letter-spacing: 0.08em;"
+        >
+          Контакты
+        </span>
+        <a
+          href="https://vk.com/terra_arthropoda"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group inline-flex items-center justify-between gap-4 py-[6px] text-[#0B0B0B]"
+        >
+          <span class="ta-link-arrow">
+            <span>Группа ВКонтакте</span>
+            <svg viewBox="0 0 256 256" fill="none" aria-hidden="true">
+              <line
+                x1="64"
+                y1="192"
+                x2="188"
+                y2="68"
+                stroke="currentColor"
+                stroke-linecap="butt"
+                stroke-linejoin="miter"
+                stroke-width="20"></line>
+              <polyline
+                points="88 64 192 64 192 168"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="butt"
+                stroke-linejoin="miter"
+                stroke-width="20"></polyline>
+            </svg>
+          </span>
+          <span class="text-[13px] font-normal text-[#8E8E8E] transition-colors duration-200 group-hover:text-[#0B0B0B]">
+            vk.com/terra_arthropoda
+          </span>
+        </a>
+      </section>
+    </aside>
+
+    <!-- Right Main Column -->
+    <section class="flex flex-col gap-[44px] pt-[7px]">
+      <div data-reveal>
+        <AboutAccordion client:only="react" />
+      </div>
+
+      <article class="flex max-w-[640px] flex-col gap-4" data-reveal>
+        <h2
+          class="m-0 font-medium text-[#0B0B0B]"
+          style="font-size: 20px; line-height: 1.25; letter-spacing: -0.015em;"
+        >
+          Мой подход к&nbsp;макрофотографии животных
+        </h2>
+        <p
+          class="m-0 font-normal"
+          style="font-size: 16px; line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
+        >
+          Ни&nbsp;одно животное, которое я&nbsp;фотографировал, не&nbsp;пострадало и&nbsp;не&nbsp;погибло
+          во&nbsp;время съёмки. Почти все фотографии были сделаны в&nbsp;дикой природе, кроме тех
+          случаев, когда насекомые или пауки сами заползали или залетали в&nbsp;квартиру. После
+          съёмки я&nbsp;всегда отпускаю их&nbsp;на&nbsp;волю в&nbsp;целости и&nbsp;сохранности.
+        </p>
+        <p
+          class="m-0 font-normal"
+          style="font-size: 16px; line-height: 1.62; color: rgba(11, 11, 11, 0.80);"
+        >
+          Я&nbsp;абсолютно против приклеивания, замораживания и&nbsp;тем более убийства животных
+          ради хорошего кадра. Если у&nbsp;меня не&nbsp;получается сделать хороший снимок,
+          я&nbsp;оставляю животное в&nbsp;покое.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <FloatingGlassDock
+    client:only="react"
+    label="Назад"
+    href={withBase('')}
+    icon="back"
+    variant="regular"
+    surface="light"
+  />
+</BaseLayout>

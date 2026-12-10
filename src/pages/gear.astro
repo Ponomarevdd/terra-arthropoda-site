@@ -1,0 +1,139 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FloatingGlassDock } from '../components/LiquidGlassPill';
+import { PRIMARY_GEAR, ADDITIONAL_GEAR } from '../data/gear';
+import { withBase } from '../utils/paths';
+---
+
+<BaseLayout title="Оборудование — Terra Arthropoda" smoothScroll={true}>
+  <main
+    data-glisse-backdrop
+    class="mx-auto grid w-full max-w-[1200px] items-start"
+    style="padding: 72px 40px 124px; grid-template-columns: 360px minmax(0, 1fr); gap: 72px;"
+  >
+    <!-- Left Editorial Column -->
+    <aside class="flex flex-col gap-7">
+      <header class="flex flex-col gap-4" data-reveal>
+        <h1
+          class="m-0 font-bold text-[#0B0B0B]"
+          style="font-size: 48px; line-height: 1.02; letter-spacing: -0.03em;"
+        >
+          Оборудование
+        </h1>
+        <p
+          class="m-0 font-normal"
+          style="font-size: 16px; line-height: 1.55; color: rgba(11, 11, 11, 0.72);"
+        >
+          Я&nbsp;не&nbsp;использую штатив и&nbsp;макрорельсы, поэтому все мои фотографии сделаны
+          с&nbsp;рук. Система Micro 4/3 заточена под макро и&nbsp;позволяет снимать легко
+          и&nbsp;просто, но&nbsp;это не&nbsp;значит, что на&nbsp;других системах вы&nbsp;не&nbsp;сможете
+          фотографировать таким&nbsp;же способом.
+        </p>
+      </header>
+    </aside>
+
+    <!-- Right Column: optically aligned to the bottom baseline of Оборудование -->
+    <section class="flex flex-col gap-[52px] pt-[23px]">
+      <!-- Primary Macro Kit -->
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center gap-3" data-reveal>
+          <h2
+            class="m-0 font-medium text-[#0B0B0B]"
+            style="font-size: 20px; line-height: 1.2; letter-spacing: -0.015em;"
+          >
+            Основной набор
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          {PRIMARY_GEAR.map((item) => (
+            <article class="group flex flex-col gap-[14px]" data-reveal>
+              <div
+                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-6"
+                style="aspect-ratio: 5 / 4; border-radius: 0px;"
+              >
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  crossorigin="anonymous"
+                  loading="lazy"
+                  decoding="async"
+                  class="max-h-full max-w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <span
+                  class="text-[11px] font-medium uppercase text-[#8E8E8E]"
+                  style="line-height: 1.2; letter-spacing: 0.06em;"
+                >
+                  {item.role}
+                </span>
+                <h3
+                  class="m-0 font-medium text-[#0B0B0B]"
+                  style="font-size: 15px; line-height: 1.35; letter-spacing: -0.01em;"
+                >
+                  {item.name}
+                </h3>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <!-- Additional Gear -->
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center gap-3" data-reveal>
+          <h2
+            class="m-0 font-medium text-[#0B0B0B]"
+            style="font-size: 20px; line-height: 1.2; letter-spacing: -0.015em;"
+          >
+            Дополнительное оборудование
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+          {ADDITIONAL_GEAR.map((item) => (
+            <article class="group flex flex-col gap-[14px]" data-reveal>
+              <div
+                class="flex w-full items-center justify-center overflow-hidden bg-[#F4F4F4] p-6"
+                style="aspect-ratio: 5 / 4; border-radius: 0px;"
+              >
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  crossorigin="anonymous"
+                  loading="lazy"
+                  decoding="async"
+                  class="max-h-full max-w-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <span
+                  class="text-[11px] font-medium uppercase text-[#8E8E8E]"
+                  style="line-height: 1.2; letter-spacing: 0.06em;"
+                >
+                  {item.role}
+                </span>
+                <h3
+                  class="m-0 font-medium text-[#0B0B0B]"
+                  style="font-size: 15px; line-height: 1.35; letter-spacing: -0.01em;"
+                >
+                  {item.name}
+                </h3>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <FloatingGlassDock
+    client:only="react"
+    label="Назад"
+    href={withBase('')}
+    icon="back"
+    variant="regular"
+    surface="light"
+  />
+</BaseLayout>

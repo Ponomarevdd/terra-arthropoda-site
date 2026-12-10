@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { InfiniteGallery } from '../components/InfiniteGallery';
+import { withBase } from '../utils/paths';
+---
+
+<BaseLayout title="Terra Arthropoda — Дмитрий Пономарёв" lockedViewport={true}>
+  <InfiniteGallery
+    client:only="react"
+    logoUrl={withBase('logo.svg')}
+    galleryUrl={withBase('gallery/')}
+    aboutUrl={withBase('about/')}
+    gearUrl={withBase('gear/')}
+  />
+</BaseLayout>

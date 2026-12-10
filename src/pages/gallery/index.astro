@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LocationsStage } from '../../components/LocationsStage';
+import { withBase } from '../../utils/paths';
+---
+
+<BaseLayout
+  title="Галерея · Локации — Terra Arthropoda"
+  lockedViewport={true}
+  background="#142810"
+>
+  <LocationsStage
+    client:only="react"
+    homeUrl={withBase('')}
+    baseGalleryUrl={withBase('gallery/')}
+  />
+</BaseLayout>

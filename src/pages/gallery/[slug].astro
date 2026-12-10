@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ProjectGallery } from '../../components/ProjectGallery';
+import { LOCATIONS } from '../../data/photos';
+import { withBase } from '../../utils/paths';
+
+export function getStaticPaths() {
+  return LOCATIONS.map((location) => ({
+    params: { slug: location.slug },
+    props: { location },
+  }));
+}
+
+const { location } = Astro.props;
+---
+
+<BaseLayout title={`${location.title} — Terra Arthropoda`} smoothScroll={true}>
+  <ProjectGallery
+    client:only="react"
+    location={location}
+    backUrl={withBase('gallery/')}
+  />
+</BaseLayout>
