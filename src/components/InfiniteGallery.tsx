@@ -89,10 +89,7 @@ export function InfiniteGallery({
   const yellowBackdropRef = useRef<HTMLDivElement | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
 
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
-    h: typeof window !== 'undefined' ? window.innerHeight : 900,
-  }));
+  const [viewport, setViewport] = useState({ w: 1440, h: 900 });
   const [cellBounds, setCellBounds] = useState({
     minCol: -4,
     maxCol: 4,
@@ -103,7 +100,7 @@ export function InfiniteGallery({
   const [introDone, setIntroDone] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  // Silky damped camera physics: target -> current lerp + momentum throw + mouse hover parallax
+  // Silky damped camera physics (target -> current lerp + momentum throw)
   const camRef = useRef({
     x: 0,
     y: 0,
@@ -112,8 +109,7 @@ export function InfiniteGallery({
     vx: 0,
     vy: 0,
   });
-  const pointerNormRef = useRef({ x: 0, y: 0 });
-  const introRef = useRef({ scale: 1.46 });
+  const introRef = useRef({ scale: 1.44 });
   const dragRef = useRef({
     active: false,
     pointerId: -1,
@@ -143,17 +139,17 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Unified nrly.co opening choreography:
-  // Fullscreen #FFD900 sits *behind* the real center card (z-index 10 vs card z-20)
-  // so logo + text + links are immediately visible and scale down *together* with the yellow screen!
+  // Deliberate 1.5s unified opening choreography:
+  // 0.00s–0.25s: calm solid #FFD900 yellow beat
+  // 0.25s–1.50s (1.25s): yellow screen shrinks smoothly into the rectangular card while
+  // logo + name + bio + links emerge together and settle into place right as the zoom lands.
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const { colW, cardH } = computeCardDimensions(w, h);
     const insetX = Math.max(0, (w - colW) / 2);
     const insetY = Math.max(0, (h - cardH) / 2);
-    // Keep start scale comfortable so logo & text stay 100% inside viewport on any aspect ratio
-    const startScale = Math.min(1.48, (h / cardH) * 0.9);
+    const startScale = Math.min(1.44, (h / cardH) * 0.88);
     introRef.current.scale = startScale;
 
     const tl = gsap.timeline({
@@ -168,46 +164,48 @@ export function InfiniteGallery({
       });
     }
 
-    // Logo, name, bio & links inside the real yellow card fade in immediately together
-    tl.fromTo(
-      '.ta-card-reveal',
-      { opacity: 0, y: 12 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.56,
-        ease: 'power3.out',
-        stagger: 0.035,
-        clearProps: 'transform',
-      },
-      0.02
-    );
+    // Start card logo & text hidden during the initial brief yellow pause
+    gsap.set('.ta-card-reveal', { opacity: 0, y: 18 });
 
-    // Shrink the fullscreen yellow backdrop straight into the center yellow card bounds
+    // Shrink the fullscreen yellow backdrop smoothly into the center card bounds (0.25s -> 1.50s)
     if (yellowBackdropRef.current) {
       tl.to(
         yellowBackdropRef.current,
         {
           clipPath: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`,
-          duration: 1.02,
+          duration: 1.25,
           ease: 'expo.inOut',
         },
-        0.1
+        0.25
       );
     }
 
-    // Simultaneously zoom the real card + surrounding macro wall smoothly into 1.0x
+    // Simultaneously zoom out the card & macro gallery wall (0.25s -> 1.50s)
     tl.to(
       introRef.current,
       {
         scale: 1,
-        duration: 1.02,
+        duration: 1.25,
         ease: 'expo.inOut',
       },
-      0.1
+      0.25
     );
 
-    // Glide the flat white ГАЛЕРЕЯ button in near the end of the zoom-out
+    // Logo + text + links fade and glide into place smoothly *while* the screen is shrinking
+    tl.to(
+      '.ta-card-reveal',
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        stagger: 0.06,
+        clearProps: 'transform',
+      },
+      0.38
+    );
+
+    // Float the white ГАЛЕРЕЯ button in right as everything settles
     if (dockRef.current) {
       tl.fromTo(
         dockRef.current,
@@ -215,11 +213,11 @@ export function InfiniteGallery({
         {
           y: 0,
           opacity: 1,
-          duration: 0.54,
+          duration: 0.56,
           ease: 'power3.out',
           clearProps: 'transform',
         },
-        0.68
+        1.02
       );
     }
 
@@ -228,9 +226,9 @@ export function InfiniteGallery({
     };
   }, []);
 
-  // 120 FPS liquid-smooth loop:
-  // Damped target->current camera lerp, 3-plane column parallax, deep inner-photo parallax,
-  // gentle cursor parallax at rest, and subtle velocity motion blur on fast flicks (cards stay sharp).
+  // 120 FPS silky camera loop:
+  // Smooth damped target->current camera lerp + gentle per-photo kinetic tilt/shift/blur while moving
+  // (no column parallax, no resting cursor parallax — crisp, calm Swiss grid at rest).
   useEffect(() => {
     let rafId = 0;
     let curTileRx = 0;
@@ -238,14 +236,7 @@ export function InfiniteGallery({
     let curTileScale = 1;
     let curImgX = 0;
     let curImgY = 0;
-    let curColY0 = 0;
-    let curColY1 = 0;
-    let curColY2 = 0;
-    let curColX0 = 0;
-    let curColX1 = 0;
     let curBlur = 0;
-    let curHoverX = 0;
-    let curHoverY = 0;
 
     const tick = () => {
       const cam = camRef.current;
@@ -260,7 +251,7 @@ export function InfiniteGallery({
         if (Math.abs(cam.vy) < 0.03) cam.vy = 0;
       }
 
-      // Smooth damped lerp toward target camera position (eliminates rigid/dry 1:1 snap!)
+      // Smooth damped lerp toward target camera position
       const lerpFactor = dragging ? 0.16 : 0.095;
       const prevX = cam.x;
       const prevY = cam.y;
@@ -271,38 +262,19 @@ export function InfiniteGallery({
       const actualVy = cam.y - prevY;
       const speed = Math.hypot(actualVx, actualVy);
 
-      // Gentle cursor parallax even when resting
-      curHoverX += (pointerNormRef.current.x * 6 - curHoverX) * 0.06;
-      curHoverY += (pointerNormRef.current.y * 6 - curHoverY) * 0.06;
-
-      // Volumetric per-photo 3D response + 3-depth column parallax + subtle motion blur on fast motion
-      const targetTileRy = Math.max(-9, Math.min(9, -actualVx * 0.28));
-      const targetTileRx = Math.max(-9, Math.min(9, actualVy * 0.28));
-      const targetTileScale = 1 - Math.min(speed * 0.0014, 0.045);
-
-      const targetImgX = Math.max(-24, Math.min(24, actualVx * 0.68)) + curHoverX;
-      const targetImgY = Math.max(-24, Math.min(24, actualVy * 0.68)) + curHoverY;
-
-      // 3 distinct column parallax planes (foreground, neutral, recessed) that glide past each other
-      const targetColY0 = Math.max(-24, Math.min(24, actualVy * 0.56));
-      const targetColY1 = Math.max(-12, Math.min(12, -actualVy * 0.22));
-      const targetColY2 = Math.max(-24, Math.min(24, -actualVy * 0.52));
-      const targetColX0 = Math.max(-14, Math.min(14, actualVx * 0.3));
-      const targetColX1 = Math.max(-14, Math.min(14, -actualVx * 0.28));
-
-      // Subtle motion blur only when gliding fast (> 7px/frame), crystal sharp at rest
-      const targetBlur = speed > 7 ? Math.min((speed - 7) * 0.065, 1.85) : 0;
+      // Subtle kinetic movement on photos only while camera is moving
+      const targetTileRy = Math.max(-7.5, Math.min(7.5, -actualVx * 0.24));
+      const targetTileRx = Math.max(-7.5, Math.min(7.5, actualVy * 0.24));
+      const targetTileScale = 1 - Math.min(speed * 0.0012, 0.038);
+      const targetImgX = Math.max(-18, Math.min(18, actualVx * 0.52));
+      const targetImgY = Math.max(-18, Math.min(18, actualVy * 0.52));
+      const targetBlur = speed > 8 ? Math.min((speed - 8) * 0.055, 1.5) : 0;
 
       curTileRx += (targetTileRx - curTileRx) * 0.11;
       curTileRy += (targetTileRy - curTileRy) * 0.11;
       curTileScale += (targetTileScale - curTileScale) * 0.11;
       curImgX += (targetImgX - curImgX) * 0.12;
       curImgY += (targetImgY - curImgY) * 0.12;
-      curColY0 += (targetColY0 - curColY0) * 0.1;
-      curColY1 += (targetColY1 - curColY1) * 0.1;
-      curColY2 += (targetColY2 - curColY2) * 0.1;
-      curColX0 += (targetColX0 - curColX0) * 0.1;
-      curColX1 += (targetColX1 - curColX1) * 0.1;
       curBlur += (targetBlur - curBlur) * 0.14;
 
       if (stageRef.current) {
@@ -315,13 +287,8 @@ export function InfiniteGallery({
         stageRef.current.style.setProperty('--tile-scale', curTileScale.toFixed(4));
         stageRef.current.style.setProperty('--pan-img-x', `${curImgX.toFixed(2)}px`);
         stageRef.current.style.setProperty('--pan-img-y', `${curImgY.toFixed(2)}px`);
-        stageRef.current.style.setProperty('--col-y-0', `${curColY0.toFixed(2)}px`);
-        stageRef.current.style.setProperty('--col-y-1', `${curColY1.toFixed(2)}px`);
-        stageRef.current.style.setProperty('--col-y-2', `${curColY2.toFixed(2)}px`);
-        stageRef.current.style.setProperty('--col-x-0', `${curColX0.toFixed(2)}px`);
-        stageRef.current.style.setProperty('--col-x-1', `${curColX1.toFixed(2)}px`);
 
-        const imgZoom = 1.095 + Math.min(speed * 0.0014, 0.055);
+        const imgZoom = 1.07 + Math.min(speed * 0.0012, 0.045);
         stageRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
         stageRef.current.style.setProperty(
           '--pan-blur',
@@ -400,10 +367,6 @@ export function InfiniteGallery({
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Update subtle normalized cursor parallax even when not dragging
-    pointerNormRef.current.x = (e.clientX / Math.max(1, viewport.w) - 0.5) * 2;
-    pointerNormRef.current.y = (e.clientY / Math.max(1, viewport.h) - 0.5) * 2;
-
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== e.pointerId) return;
 
@@ -556,32 +519,23 @@ export function InfiniteGallery({
           }}
         >
           {/* Fullscreen #FFD900 intro backdrop sits INSIDE worldRef (z-10):
-              ABOVE surrounding photo tiles (z-1) and BEHIND the real origin yellow card (z-20),
-              so logo + text + links are immediately visible and zoom down together! */}
+              ABOVE surrounding photo tiles (z-1) and BEHIND the real origin yellow card (z-20) */}
           {!introDone && (
             <div
               ref={yellowBackdropRef}
               aria-hidden="true"
               className="pointer-events-none absolute bg-[#FFD900]"
               style={{
-                left: -viewport.w / 2,
-                top: -viewport.h / 2,
-                width: viewport.w,
-                height: viewport.h,
+                left: '-50vw',
+                top: '-50vh',
+                width: '100vw',
+                height: '100vh',
                 zIndex: 10,
               }}
             />
           )}
 
           {tiles.map((tile) => {
-            const plane = mod(tile.col, 3);
-            const colYVar =
-              plane === 0
-                ? 'var(--col-y-0, 0px)'
-                : plane === 1
-                  ? 'var(--col-y-1, 0px)'
-                  : 'var(--col-y-2, 0px)';
-            const colXVar = mod(tile.col, 2) === 0 ? 'var(--col-x-0, 0px)' : 'var(--col-x-1, 0px)';
             const isCenterRing = Math.abs(tile.col) <= 2 && Math.abs(tile.row) <= 1;
 
             if (tile.isBrandCard) {
@@ -598,21 +552,25 @@ export function InfiniteGallery({
                     borderRadius: '0px',
                     cursor: 'default',
                     zIndex: tile.isOriginCard && !introDone ? 20 : 2,
-                    transform: `translate3d(${colXVar}, ${colYVar}, 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))`,
+                    transform:
+                      'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                   }}
                 >
                   <img
                     src={logoUrl}
                     alt="Terra Arthropoda"
                     className="ta-card-reveal block flex-none"
-                    style={{ width: logoW, height: logoH }}
+                    style={{ width: logoW, height: logoH, opacity: introDone ? 1 : 0 }}
                     draggable={false}
                   />
 
                   <div className="flex flex-col">
                     <div
                       className="ta-card-reveal flex flex-col"
-                      style={{ gap: `${Math.round(10 * cardScale)}px` }}
+                      style={{
+                        gap: `${Math.round(10 * cardScale)}px`,
+                        opacity: introDone ? 1 : 0,
+                      }}
                     >
                       <h1
                         className="m-0 font-bold text-[#0B0B0B]"
@@ -640,7 +598,11 @@ export function InfiniteGallery({
 
                     <nav
                       className="ta-card-reveal flex items-center"
-                      style={{ marginTop: `${linksMt}px`, gap: `${linksGap}px` }}
+                      style={{
+                        marginTop: `${linksMt}px`,
+                        gap: `${linksGap}px`,
+                        opacity: introDone ? 1 : 0,
+                      }}
                       aria-label="Навигация"
                     >
                       <a
@@ -694,7 +656,8 @@ export function InfiniteGallery({
                   height: tile.height,
                   borderRadius: '0px',
                   zIndex: 1,
-                  transform: `translate3d(${colXVar}, ${colYVar}, 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))`,
+                  transform:
+                    'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))',
                 }}
               >
                 <img
@@ -707,7 +670,7 @@ export function InfiniteGallery({
                   className="h-full w-full object-cover will-change-transform"
                   style={{
                     transform:
-                      'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.095))',
+                      'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.07))',
                     filter: 'var(--pan-blur, none)',
                     ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
                   }}
@@ -719,7 +682,7 @@ export function InfiniteGallery({
       </div>
 
       {/* Bottom Floating Flat White Gallery Pill with near-black inverted hover */}
-      <div ref={dockRef} className="ta-glass-dock">
+      <div ref={dockRef} className="ta-glass-dock" style={{ opacity: introDone ? 1 : 0 }}>
         <LiquidGlassPill label="Галерея" href={galleryUrl} icon="none" />
       </div>
 
