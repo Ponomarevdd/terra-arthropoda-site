@@ -33,7 +33,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/images
-          key: terra-images-v1-${{ hashFiles('scripts/image-manifest.json') }}
+          key: terra-images-v2-${{ hashFiles('scripts/image-manifest.json', 'home-photos.zip') }}
+
+      - name: Unpack local homepage photos
+        run: |
+          if [ -f home-photos.zip ]; then
+            mkdir -p public/images/home
+            unzip -qo home-photos.zip -d public/images/home
+          fi
 
       - name: Download and optimize images
         run: npm run images

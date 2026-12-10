@@ -41,36 +41,51 @@ function makePhoto(
   };
 }
 
+const homeFull = (num: string): string => withBase(`/images/home/home-${num}.webp`);
+const homeThumb = (num: string): string => withBase(`/images/home/home-${num}-sm.webp`);
+
 /**
- * Colorful 3:2 macro photos for the infinite 2D homepage canvas
- * (exact featured shots from the finalized Terra Arthropoda layout + curated colorful frames).
+ * 26 curated original macro photos for the infinite 2D homepage canvas
+ * (optimized locally from `main photos/` into crisp WebP thumbs + full-res lightbox files).
+ * Ordered mathematically for the 2D lattice (col + row * 5) mod 26 so zero orthogonal
+ * neighbors share the same color family or composition type.
  */
-export const HOME_INFINITE_PHOTOS: MacroPhoto[] = [
-  makePhoto('home-spider-gold', 'spider-gold', 'Паук на золотом листе', 'land'),
-  makePhoto('home-tiger-beetle', 'tiger-beetle', 'Изумрудный жук-скакун крупным планом', 'land'),
-  makePhoto('home-weevil-pink', 'weevil-pink', 'Долгоносик на розовом цветке', 'land'),
-  makePhoto('home-cetonia-leaf', 'cetonia-leaf', 'Изумрудная бронзовка на листе', 'land'),
-  makePhoto('home-weevil-scarlet', 'weevil-scarlet', 'Долгоносик на алом лепестке цветка', 'land'),
-  makePhoto('home-bee-yellow', 'bee-yellow', 'Пчела в жёлтых цветах', 'land'),
-  makePhoto('home-longhorn-sky', 'longhorn-sky', 'Жук-усач на фоне неба', 'land'),
-  makePhoto('home-weevils-green', 'weevils-green', 'Долгоносики на зелёном листе', 'land'),
-  makePhoto('home-salticid-leaf', 'salticid-leaf', 'Макропортрет паука-скакунчика', 'land', 'center 44%'),
-  makePhoto('home-bee-lilac', 'bee-lilac', 'Пчела на сиреневом цветке', 'land'),
-  makePhoto('home-flower-macro', 'flower-macro', 'Макрофотография насекомого на цветке', 'land'),
-  makePhoto('home-ladybug', 'ladybug', 'Божья коровка крупным планом', 'land'),
-  makePhoto('home-trichius-daisy', 'trichius-daisy', 'Жук-восковик на белой ромашке', 'land'),
-  makePhoto('home-ant-larvae', 'ant-larvae', 'Янтарный муравей с личинками', 'land'),
-  makePhoto('home-bronze-beetle', 'bronze-beetle', 'Бронзовый жук на зелёном листе', 'land'),
-  makePhoto('home-cuckoo-wasp', 'cuckoo-wasp', 'Оса-блестянка на цветке', 'land'),
-  makePhoto('home-weevil-blue', 'weevil-blue', 'Долгоносик на голубом фоне', 'land'),
-  makePhoto('home-fluffy-beetle', 'fluffy-beetle', 'Пушистый жук крупным планом', 'land'),
-  makePhoto('home-click-beetle', 'click-beetle', 'Жук-щелкун на зелёном листе', 'land'),
-  makePhoto('home-flower-emerald', 'flower-emerald', 'Макрокадр насекомого среди лепестков', 'land'),
-  makePhoto('home-flower-petal', 'flower-petal', 'Насекомое на цветке крупным планом', 'land'),
-  makePhoto('home-behavior-pair', 'behavior-pair', 'Поведение насекомых в природе', 'land'),
-  makePhoto('home-topview-green', 'topview-green', 'Вид сверху — жук на листе', 'land'),
-  makePhoto('home-minimal-sky', 'minimal-sky', 'Минималистичный макропортрет на мягком фоне', 'land'),
+const HOME_PHOTO_ORDER: Array<{ num: string; alt: string }> = [
+  { num: '07', alt: 'Бронзовый жук на зелёном листе' },
+  { num: '22', alt: 'Долгоносик на розовом стебле' },
+  { num: '12', alt: 'Пушистый паук-скакунчик на зелёном листе' },
+  { num: '17', alt: 'Изумрудный жук на розовом лепестке' },
+  { num: '10', alt: 'Божья коровка крупным планом' },
+  { num: '24', alt: 'Долгоносик на соцветии укропа' },
+  { num: '11', alt: 'Паук-скакунчик на жёлтом фоне' },
+  { num: '19', alt: 'Паук на ветках на фоне голубого неба' },
+  { num: '06', alt: 'Желудёвый долгоносик на жёлтом фоне' },
+  { num: '21', alt: 'Изумрудная бронзовка на листе' },
+  { num: '04', alt: 'Богомол на синем фоне' },
+  { num: '14', alt: 'Зелёный кузнечик на листе' },
+  { num: '08', alt: 'Оса-блестянка крупным планом' },
+  { num: '18', alt: 'Пчела на сиреневом цветке' },
+  { num: '20', alt: 'Жук-скакун крупным планом анфас' },
+  { num: '15', alt: 'Долгоносик на стебле на жёлтом фоне' },
+  { num: '23', alt: 'Пушистая пчела анфас на розовом фоне' },
+  { num: '26', alt: 'Долгоносик на алом лепестке' },
+  { num: '13', alt: 'Жёлтый паук-бокоход анфас' },
+  { num: '25', alt: 'Рогатый паук-кругопряд на зелёном листе' },
+  { num: '05', alt: 'Макропортрет осы анфас' },
+  { num: '02', alt: 'Жук-усач на стебле' },
+  { num: '16', alt: 'Портрет зелёного богомола анфас' },
+  { num: '03', alt: 'Зелёный клоп на осеннем листе' },
+  { num: '01', alt: 'Долгоносик на светлом фоне' },
+  { num: '09', alt: 'Пчёлы в жёлтых цветах' },
 ];
+
+export const HOME_INFINITE_PHOTOS: MacroPhoto[] = HOME_PHOTO_ORDER.map(({ num, alt }) => ({
+  id: `home-${num}`,
+  src: homeFull(num),
+  thumb: homeThumb(num),
+  alt,
+  orientation: 'land',
+}));
 
 /**
  * 4 finalized expedition locations (exact order from the latest design spec):

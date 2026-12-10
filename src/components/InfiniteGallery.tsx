@@ -15,24 +15,6 @@ interface InfiniteGalleryProps {
 // Vertical stagger factors for non-card columns (subtle editorial masonry rhythm)
 const COL_STAGGER_FACTORS = [-0.24, -0.16, 0, -0.32, -0.09];
 
-// Curated unique photos immediately surrounding the initial (0, 0) card
-const FEATURED_CELLS: Record<string, number> = {
-  '-2,-1': 0,
-  '-2,0': 1,
-  '-2,1': 2,
-  '-1,-1': 4,
-  '-1,0': 5,
-  '-1,1': 6,
-  '0,-1': 8,
-  '0,1': 9,
-  '1,-1': 11,
-  '1,0': 12,
-  '1,1': 13,
-  '2,-1': 15,
-  '2,0': 16,
-  '2,1': 17,
-};
-
 function mod(n: number, m: number): number {
   return ((n % m) + m) % m;
 }
@@ -160,17 +142,13 @@ function buildNrlySheetPath(
 }
 
 /**
- * Coprime modular stride (5, 11) over 24 photos guarantees zero repeats
- * within any 6x3 viewport window across the entire infinite plane.
+ * Pure 2D coprime lattice stride (1, 5) over 26 photos:
+ * Minimum distance between any two identical photos is sqrt(26) ≈ 5.10 cells
+ * (5 columns + 1 row, or 1 column + 5 rows), so every tile in any 5x4 viewport is unique.
  */
 function getPhotoForCell(col: number, row: number): { photo: MacroPhoto; index: number } {
-  const key = `${col},${row}`;
-  if (key in FEATURED_CELLS) {
-    const idx = FEATURED_CELLS[key] % HOME_INFINITE_PHOTOS.length;
-    return { photo: HOME_INFINITE_PHOTOS[idx], index: idx };
-  }
   const n = HOME_INFINITE_PHOTOS.length;
-  const idx = mod(col * 5 + row * 11, n);
+  const idx = mod(col + row * 5 + 13, n);
   return { photo: HOME_INFINITE_PHOTOS[idx], index: idx };
 }
 
