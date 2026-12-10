@@ -48,11 +48,13 @@ function getCardRowOffset(col: number): number {
 
 /**
  * Balanced desktop column width + taller rectangular yellow card (+100px proportionally).
+ * Even integer dimensions guarantee exact pixel alignment between the intro SVG sheet and card.
  */
 function computeCardDimensions(w: number, h: number): { colW: number; cardH: number } {
-  const colW = Math.round(Math.max(356, Math.min(w * 0.21, h * 0.44)));
+  const rawColW = Math.max(356, Math.min(w * 0.21, h * 0.44));
+  const colW = Math.round(rawColW / 2) * 2;
   const cardScale = colW / 362;
-  const cardH = colW + Math.round(100 * cardScale);
+  const cardH = Math.round((colW + 100 * cardScale) / 2) * 2;
   return { colW, cardH };
 }
 
@@ -210,12 +212,13 @@ export function InfiniteGallery({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Exact nrly.co opening choreography (~1.75s total):
-  // 1. Brief calm fullscreen yellow screen (0.00s -> 0.22s)
-  // 2. Yellow sheet warps diagonally like a flexible leaf/sheet from fullscreen -> exact card (0.22s -> 1.72s, power3.inOut)
-  // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet (0.42s -> 1.72s)
-  // 4. Card logo, name, bio & links glide smoothly into place *while* the yellow sheet lands (0.58s -> 1.58s)
-  // 5. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks in (1.12s -> 1.68s)
+  // Exact nrly.co opening choreography (~2.25s):
+  // 1. Airtight fullscreen #FFD900 curtain while center photos finish decoding (max 900ms cap)
+  // 2. Brief calm yellow beat (0.00s -> 0.28s)
+  // 3. Yellow sheet warps diagonally like a flexible leaf/sheet into the card (0.28s -> 2.23s, power3.inOut)
+  // 4. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet (0.52s -> 2.27s)
+  // 5. Card logo, name, bio & links glide smoothly into place *while* the yellow sheet lands (0.82s -> 2.15s)
+  // 6. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks in (1.52s -> 2.20s)
   useEffect(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -230,9 +233,10 @@ export function InfiniteGallery({
 
     const updateSheet = () => {
       if (!sheetPathRef.current) return;
+      // Add 4px bleed at fullscreen so subpixel edges never peek before peel starts
       sheetPathRef.current.setAttribute(
         'd',
-        buildNrlySheetPath(sheetState.uProgress, w, h, colW, cardH, 24)
+        buildNrlySheetPath(sheetState.uProgress, w + 4, h + 4, colW, cardH, 24)
       );
     };
 
@@ -242,80 +246,106 @@ export function InfiniteGallery({
     // Hide card inner elements during initial yellow pause
     gsap.set('.ta-card-reveal', { opacity: 0, y: -16 });
 
-    const tl = gsap.timeline({
-      onComplete: () => {
-        introOffsetRef.current.colY = 0;
-        if (stageRef.current) {
-          stageRef.current.style.setProperty('--intro-col-y', '0px');
-        }
-        setIntroDone(true);
-      },
-    });
+    let cancelled = false;
+    let tl: gsap.core.Timeline | null = null;
 
-    // 1. Deforming yellow paper-sheet pull-in (nrly.co power3.inOut)
-    tl.to(
-      sheetState,
-      {
-        uProgress: 0,
-        duration: 1.5,
-        ease: 'power3.inOut',
-        onUpdate: updateSheet,
-      },
-      0.22
-    );
+    const startIntro = () => {
+      if (cancelled) return;
 
-    // 2. Surrounding columns glide smoothly into position as the sheet peels back (nrly.co introOffset)
-    tl.fromTo(
-      introOffsetRef.current,
-      { colY: -220 },
-      {
-        colY: 0,
-        duration: 1.38,
-        ease: 'power3.out',
-        onUpdate: () => {
+      tl = gsap.timeline({
+        onComplete: () => {
+          introOffsetRef.current.colY = 0;
           if (stageRef.current) {
-            stageRef.current.style.setProperty(
-              '--intro-col-y',
-              `${introOffsetRef.current.colY.toFixed(2)}px`
-            );
+            stageRef.current.style.setProperty('--intro-col-y', '0px');
           }
+          setIntroDone(true);
         },
-      },
-      0.4
-    );
+      });
 
-    // 3. Logo + name + bio + links emerge together smoothly while the sheet settles into the card
-    tl.to(
-      '.ta-card-reveal',
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.96,
-        ease: 'power3.out',
-        stagger: 0.075,
-        clearProps: 'transform',
-      },
-      0.56
-    );
-
-    // 4. Flat white ГАЛЕРЕЯ button floats up cleanly at the end
-    if (dockRef.current) {
-      tl.fromTo(
-        dockRef.current,
-        { y: 20, opacity: 0 },
+      // 1. Deforming yellow paper-sheet pull-in (nrly.co power3.inOut, unhurried 1.95s)
+      tl.to(
+        sheetState,
         {
-          y: 0,
-          opacity: 1,
-          duration: 0.58,
+          uProgress: 0,
+          duration: 1.95,
+          ease: 'power3.inOut',
+          onUpdate: updateSheet,
+        },
+        0.28
+      );
+
+      // 2. Surrounding columns glide smoothly into position as the sheet peels back (nrly.co introOffset)
+      tl.fromTo(
+        introOffsetRef.current,
+        { colY: -220 },
+        {
+          colY: 0,
+          duration: 1.75,
           ease: 'power3.out',
+          onUpdate: () => {
+            if (stageRef.current) {
+              stageRef.current.style.setProperty(
+                '--intro-col-y',
+                `${introOffsetRef.current.colY.toFixed(2)}px`
+              );
+            }
+          },
+        },
+        0.52
+      );
+
+      // 3. Logo + name + bio + links emerge together smoothly while the sheet settles into the card
+      tl.to(
+        '.ta-card-reveal',
+        {
+          opacity: 1,
+          y: 0,
+          duration: 1.15,
+          ease: 'power3.out',
+          stagger: 0.09,
           clearProps: 'transform',
         },
-        1.1
+        0.82
       );
-    }
+
+      // 4. Flat white ГАЛЕРЕЯ button floats up cleanly at the end
+      if (dockRef.current) {
+        tl.fromTo(
+          dockRef.current,
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.68,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+          1.52
+        );
+      }
+    };
+
+    // Wait briefly for eager center photos to decode behind the yellow curtain (capped at 900ms)
+    const eagerImgs = Array.from(
+      worldRef.current?.querySelectorAll<HTMLImageElement>('img[data-eager="true"]') ?? []
+    );
+    const waitImg = (img: HTMLImageElement) => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        const done = () => resolve();
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      });
+    };
+
+    const imagesReady = Promise.all(eagerImgs.map(waitImg));
+    const maxCap = new Promise<void>((resolve) => window.setTimeout(resolve, 900));
+
+    Promise.race([imagesReady, maxCap]).then(startIntro);
 
     return () => {
-      tl.kill();
+      cancelled = true;
+      tl?.kill();
     };
   }, []);
 
@@ -386,9 +416,7 @@ export function InfiniteGallery({
       }
 
       if (worldRef.current) {
-        const tx = viewport.w / 2 - cam.x;
-        const ty = viewport.h / 2 - cam.y;
-        worldRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        worldRef.current.style.transform = `translate3d(${(-cam.x).toFixed(2)}px, ${(-cam.y).toFixed(2)}px, 0)`;
       }
 
       // Generous 2.4-cell overscan past all 4 edges so edges stay 100% covered
@@ -601,9 +629,9 @@ export function InfiniteGallery({
       >
         <div
           ref={worldRef}
-          className="absolute left-0 top-0 will-change-transform"
+          className="absolute left-1/2 top-1/2 will-change-transform"
           style={{
-            transform: `translate3d(${viewport.w / 2}px, ${viewport.h / 2}px, 0)`,
+            transform: 'translate3d(0px, 0px, 0)',
           }}
         >
           {/* Exact nrly.co paper-sheet deforming yellow SVG (z-10: above photos z-1, behind origin card content z-20) */}
@@ -624,7 +652,7 @@ export function InfiniteGallery({
             >
               <path
                 ref={sheetPathRef}
-                d="M-50,-50 L50,-50 L50,50 L-50,50 Z"
+                d="M-60,-60 L60,-60 L60,60 L-60,60 Z"
                 fill="#FFD900"
               />
             </svg>
@@ -763,6 +791,7 @@ export function InfiniteGallery({
                 <img
                   src={photo.thumb ?? photo.src}
                   alt={photo.alt}
+                  data-eager={isCenterRing ? 'true' : undefined}
                   loading={isCenterRing ? 'eager' : 'lazy'}
                   decoding="async"
                   draggable={false}
