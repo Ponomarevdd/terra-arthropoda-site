@@ -407,12 +407,12 @@ export function InfiniteGallery({
   }, [introDone]);
 
   // 120 FPS silky camera loop:
-  // Smooth damped target->current camera lerp + gentle per-photo kinetic tilt & inner shift while moving
-  // (no GPU blur filter toggles -> zero frame tearing or shimmer artifacts).
+  // Smooth damped target->current camera lerp + pure-2D kinetic flex/scale & inner photo shift while moving
+  // (pure 2D transforms avoid Windows Chromium 3D perspective clip-plane & layer-budget artifacts on fast scroll).
   useEffect(() => {
     let rafId = 0;
-    let curTileRx = 0;
-    let curTileRy = 0;
+    let curSkewX = 0;
+    let curSkewY = 0;
     let curTileScale = 1;
     let curImgX = 0;
     let curImgY = 0;
@@ -430,8 +430,8 @@ export function InfiniteGallery({
         if (Math.abs(cam.vy) < 0.03) cam.vy = 0;
       }
 
-      // Smooth damped lerp toward target camera position
-      const lerpFactor = dragging ? 0.16 : 0.095;
+      // Smooth damped lerp toward target camera position (extra-silky glide on wheel/coasting)
+      const lerpFactor = dragging ? 0.15 : 0.068;
       const prevX = cam.x;
       const prevY = cam.y;
       cam.x += (cam.targetX - cam.x) * lerpFactor;
@@ -441,27 +441,27 @@ export function InfiniteGallery({
       const actualVy = cam.y - prevY;
       const speed = Math.hypot(actualVx, actualVy);
 
-      // Subtle kinetic movement on photos only while camera is moving
-      const targetTileRy = Math.max(-7.5, Math.min(7.5, -actualVx * 0.24));
-      const targetTileRx = Math.max(-7.5, Math.min(7.5, actualVy * 0.24));
-      const targetTileScale = 1 - Math.min(speed * 0.0012, 0.038);
-      const targetImgX = Math.max(-18, Math.min(18, actualVx * 0.52));
-      const targetImgY = Math.max(-18, Math.min(18, actualVy * 0.52));
+      // Subtle pure-2D inertial flex + inner-photo shift while moving (zero Z-axis clipping)
+      const targetSkewX = Math.max(-2.2, Math.min(2.2, -actualVx * 0.055));
+      const targetSkewY = Math.max(-2.2, Math.min(2.2, -actualVy * 0.055));
+      const targetTileScale = 1 - Math.min(speed * 0.0009, 0.028);
+      const targetImgX = Math.max(-16, Math.min(16, actualVx * 0.45));
+      const targetImgY = Math.max(-16, Math.min(16, actualVy * 0.45));
 
-      curTileRx += (targetTileRx - curTileRx) * 0.11;
-      curTileRy += (targetTileRy - curTileRy) * 0.11;
+      curSkewX += (targetSkewX - curSkewX) * 0.11;
+      curSkewY += (targetSkewY - curSkewY) * 0.11;
       curTileScale += (targetTileScale - curTileScale) * 0.11;
       curImgX += (targetImgX - curImgX) * 0.12;
       curImgY += (targetImgY - curImgY) * 0.12;
 
       if (stageRef.current) {
-        stageRef.current.style.setProperty('--tile-rx', `${curTileRx.toFixed(3)}deg`);
-        stageRef.current.style.setProperty('--tile-ry', `${curTileRy.toFixed(3)}deg`);
+        stageRef.current.style.setProperty('--tile-sx', `${curSkewX.toFixed(3)}deg`);
+        stageRef.current.style.setProperty('--tile-sy', `${curSkewY.toFixed(3)}deg`);
         stageRef.current.style.setProperty('--tile-scale', curTileScale.toFixed(4));
         stageRef.current.style.setProperty('--pan-img-x', `${curImgX.toFixed(2)}px`);
         stageRef.current.style.setProperty('--pan-img-y', `${curImgY.toFixed(2)}px`);
 
-        const imgZoom = 1.07 + Math.min(speed * 0.0012, 0.045);
+        const imgZoom = 1.07 + Math.min(speed * 0.001, 0.036);
         stageRef.current.style.setProperty('--pan-img-scale', imgZoom.toFixed(4));
       }
 
@@ -505,10 +505,12 @@ export function InfiniteGallery({
       if (lightboxIndex !== null || !introDone) return;
       e.preventDefault();
       const mult = e.deltaMode === 1 ? 28 : 1;
-      camRef.current.targetX += e.deltaX * mult * 1.15;
-      camRef.current.targetY += e.deltaY * mult * 1.15;
-      camRef.current.vx = camRef.current.vx * 0.5 + e.deltaX * mult * 0.08;
-      camRef.current.vy = camRef.current.vy * 0.5 + e.deltaY * mult * 0.08;
+      const dx = Math.max(-160, Math.min(160, e.deltaX * mult));
+      const dy = Math.max(-160, Math.min(160, e.deltaY * mult));
+      camRef.current.vx = 0;
+      camRef.current.vy = 0;
+      camRef.current.targetX += dx * 0.62;
+      camRef.current.targetY += dy * 0.62;
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -677,7 +679,7 @@ export function InfiniteGallery({
       {/* Edge-locked viewport canvas */}
       <div
         ref={stageRef}
-        className="absolute inset-0 will-change-transform"
+        className="absolute inset-0"
         style={{
           ['--intro-col-y' as string]: '-220px',
         }}
@@ -717,8 +719,8 @@ export function InfiniteGallery({
             const isCenterRing = Math.abs(tile.col) <= 2 && Math.abs(tile.row) <= 1;
             const tileTransform =
               tile.col !== 0
-                ? 'translate3d(0, var(--intro-col-y, 0px), 0) perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))'
-                : 'perspective(1000px) rotateX(var(--tile-rx, 0deg)) rotateY(var(--tile-ry, 0deg)) scale(var(--tile-scale, 1))';
+                ? 'translate3d(0, var(--intro-col-y, 0px), 0) skew(var(--tile-sx, 0deg), var(--tile-sy, 0deg)) scale(var(--tile-scale, 1))'
+                : 'translate3d(0, 0, 0) skew(var(--tile-sx, 0deg), var(--tile-sy, 0deg)) scale(var(--tile-scale, 1))';
 
             if (tile.isBrandCard) {
               const isOriginIntro = tile.isOriginCard && !introDone;
@@ -841,7 +843,7 @@ export function InfiniteGallery({
                     }
                   }
                 }}
-                className="group absolute overflow-hidden bg-[#F4F4F4] will-change-transform"
+                className="group absolute overflow-hidden bg-[#F4F4F4]"
                 style={{
                   left: tile.left,
                   top: tile.top,
@@ -849,9 +851,8 @@ export function InfiniteGallery({
                   height: tile.height,
                   borderRadius: '0px',
                   zIndex: 1,
+                  contain: 'layout paint',
                   transform: tileTransform,
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
                 }}
               >
                 <img
@@ -861,12 +862,10 @@ export function InfiniteGallery({
                   loading={isCenterRing ? 'eager' : 'lazy'}
                   decoding="async"
                   draggable={false}
-                  className="h-full w-full object-cover will-change-transform"
+                  className="h-full w-full object-cover"
                   style={{
                     transform:
                       'translate3d(var(--pan-img-x, 0px), var(--pan-img-y, 0px), 0) scale(var(--pan-img-scale, 1.07))',
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
                     ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
                   }}
                 />
