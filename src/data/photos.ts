@@ -216,9 +216,28 @@ export const LOCATIONS: LocationCollection[] = [
   },
 ];
 
+const aboutPhoto = (num: string): string => withBase(`/images/about/about-${num}.webp`);
+
 export const ABOUT_ACCORDION_PHOTOS: MacroPhoto[] = [
-  makePhoto('about-1', 'about-grasshopper', 'Макропортрет кузнечика на синем фоне', 'land'),
-  makePhoto('about-2', 'cuckoo-wasp', 'Оса-блестянка с каплями росы', 'land'),
-  makePhoto('about-3', 'weevil-scarlet', 'Долгоносик на алом лепестке', 'land'),
-  makePhoto('about-4', 'salticid-leaf', 'Паук-скакунчик на зелёном листе', 'land'),
+  {
+    id: 'about-1',
+    src: aboutPhoto('01'),
+    alt: 'Дмитрий Пономарёв в лесу с камерой и макрорассеивателем',
+    orientation: 'land',
+    objectPosition: '62% 35%',
+  },
+  {
+    id: 'about-2',
+    src: aboutPhoto('02'),
+    alt: 'Дмитрий Пономарёв на террасе с видом на горы',
+    orientation: 'port',
+    objectPosition: '50% 42%',
+  },
+  {
+    id: 'about-3',
+    src: aboutPhoto('03'),
+    alt: 'Дмитрий Пономарёв с камерой на фоне моря и островов',
+    orientation: 'port',
+    objectPosition: '50% 58%',
+  },
 ];

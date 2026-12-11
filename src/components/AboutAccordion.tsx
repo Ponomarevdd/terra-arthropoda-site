@@ -46,6 +46,7 @@ export function AboutAccordion() {
                     : 'grayscale(100%) brightness(0.68) contrast(1.06)',
                   transition:
                     'filter 380ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  ...(photo.objectPosition ? { objectPosition: photo.objectPosition } : {}),
                 }}
               />
               {!isActive && (
