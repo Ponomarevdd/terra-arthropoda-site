@@ -4,6 +4,7 @@ import { HOME_INFINITE_PHOTOS, type MacroPhoto } from '../data/photos';
 import { ArrowUpRightIcon } from './Icons';
 import { LiquidGlassPill } from './LiquidGlassPill';
 import { PhotoLightbox } from './PhotoLightbox';
+import { SplitText } from './SplitText';
 
 interface InfiniteGalleryProps {
   logoUrl: string;
@@ -224,7 +225,7 @@ export function InfiniteGallery({
 
   // Synchronized nrly.co opening choreography (centered poster -> center card):
   // 1. From frame 0, fullscreen #FFD900 sheet displays the scaled-up card composition right in the center,
-  //    staggering logo -> name -> bio -> links one by one
+  //    staggering logo -> SplitText name (chars) -> SplitText bio (words) -> links one by one
   // 2. Yellow sheet + centered logo/name/bio/links ALL warp, skew, and shrink together along the nrly.co
   //    diagonal leaf curve (2.85s, soft brake) starting smoothly mid-reveal so motion never stops
   // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet
@@ -283,29 +284,91 @@ export function InfiniteGallery({
     };
 
     // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0.
-    // Stagger the 4 card elements (logo -> name -> bio -> links) unhurriedly one by one,
-    // while the yellow sheet morph begins seamlessly mid-reveal so motion never pauses.
+    // Choreograph a ReactBits-style SplitText reveal sequentially:
+    //   0.22s: Logo masked reveal
+    //   0.46s: "Дмитрий Пономарёв" character-by-character SplitText wave
+    //   0.72s: Yellow paper-sheet morph begins seamlessly while text continues revealing
+    //   0.82s: Bio word-by-word SplitText wave
+    //   1.18s: "Обо мне ↗" & "Оборудование ↗" masked slide-up
     updateSheetAndCopy();
 
-    const staggerEls = Array.from(
-      originContentRef.current?.querySelectorAll<HTMLElement>('.ta-origin-stagger') ?? []
+    const logoEl = originContentRef.current?.querySelector<HTMLElement>('.ta-intro-logo') ?? null;
+    const nameChars = Array.from(
+      originContentRef.current?.querySelectorAll<HTMLElement>('.ta-split-name') ?? []
     );
+    const bioWords = Array.from(
+      originContentRef.current?.querySelectorAll<HTMLElement>('.ta-split-bio') ?? []
+    );
+    const linkItems = Array.from(
+      originContentRef.current?.querySelectorAll<HTMLElement>('.ta-split-link') ?? []
+    );
+    const allIntroEls = [logoEl, ...nameChars, ...bioWords, ...linkItems].filter(
+      Boolean
+    ) as HTMLElement[];
 
-    const fadeInTween =
-      staggerEls.length > 0
-        ? gsap.fromTo(
-            staggerEls,
-            { opacity: 0, y: 14 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.78,
-              delay: 0.25,
-              stagger: 0.24,
-              ease: 'power3.out',
-            }
-          )
-        : null;
+    const revealTl = gsap.timeline();
+
+    if (logoEl) {
+      revealTl.fromTo(
+        logoEl,
+        { opacity: 0, y: 18, scale: 0.94, clipPath: 'inset(0% 0% 100% 0%)' },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+          duration: 0.72,
+          ease: 'power3.out',
+        },
+        0.22
+      );
+    }
+
+    if (nameChars.length > 0) {
+      revealTl.fromTo(
+        nameChars,
+        { opacity: 0, yPercent: 118, rotate: 4 },
+        {
+          opacity: 1,
+          yPercent: 0,
+          rotate: 0,
+          duration: 0.72,
+          stagger: 0.032,
+          ease: 'power3.out',
+        },
+        0.46
+      );
+    }
+
+    if (bioWords.length > 0) {
+      revealTl.fromTo(
+        bioWords,
+        { opacity: 0, yPercent: 118 },
+        {
+          opacity: 1,
+          yPercent: 0,
+          duration: 0.68,
+          stagger: 0.048,
+          ease: 'power3.out',
+        },
+        0.82
+      );
+    }
+
+    if (linkItems.length > 0) {
+      revealTl.fromTo(
+        linkItems,
+        { opacity: 0, yPercent: 120 },
+        {
+          opacity: 1,
+          yPercent: 0,
+          duration: 0.65,
+          stagger: 0.14,
+          ease: 'power3.out',
+        },
+        1.18
+      );
+    }
 
     let cancelled = false;
     let tl: gsap.core.Timeline | null = null;
@@ -323,7 +386,7 @@ export function InfiniteGallery({
             // Keep exact GPU identity transform so Chromium never re-rasterizes text on completion
             originContentRef.current.style.transform = 'translate3d(0px, 0px, 0)';
           }
-          staggerEls.forEach((el) => {
+          allIntroEls.forEach((el) => {
             el.style.opacity = '1';
           });
           setIntroDone(true);
@@ -379,8 +442,8 @@ export function InfiniteGallery({
       }
     };
 
-    // Start the sheet morph at 0.72s — right as logo & name have entered and bio/links
-    // continue revealing smoothly in one uninterrupted flow (capped at 1.05s for center photo decode)
+    // Start the sheet morph at 0.72s — right as logo & SplitText name are flowing and bio/links
+    // continue revealing smoothly in one uninterrupted motion (capped at 1.05s for center photo decode)
     const eagerImgs = Array.from(
       worldRef.current?.querySelectorAll<HTMLImageElement>('img[data-eager="true"]') ?? []
     );
@@ -403,18 +466,21 @@ export function InfiniteGallery({
 
     return () => {
       cancelled = true;
-      fadeInTween?.kill();
+      revealTl.kill();
       tl?.kill();
     };
   }, []);
 
-  // Clean up inline opacity/transform only AFTER React has removed the opacity-0 intro classes
+  // Clean up inline opacity/transform/clipPath only AFTER React has removed the opacity-0 intro classes
   useEffect(() => {
     if (introDone && originContentRef.current) {
-      const els = originContentRef.current.querySelectorAll<HTMLElement>('.ta-origin-stagger');
+      const els = originContentRef.current.querySelectorAll<HTMLElement>(
+        '.ta-intro-logo, .ta-split-name, .ta-split-bio, .ta-split-link'
+      );
       els.forEach((el) => {
         el.style.opacity = '';
         el.style.transform = '';
+        el.style.clipPath = '';
       });
     }
   }, [introDone]);
@@ -764,7 +830,7 @@ export function InfiniteGallery({
                       src={logoUrl}
                       alt="Terra Arthropoda"
                       className={`block flex-none ${
-                        tile.isOriginCard ? 'ta-origin-stagger' : ''
+                        tile.isOriginCard ? 'ta-intro-logo' : ''
                       } ${isOriginIntro ? 'opacity-0' : ''}`}
                       style={{
                         width: logoW,
@@ -781,21 +847,23 @@ export function InfiniteGallery({
                         }}
                       >
                         <h1
-                          className={`m-0 font-bold text-[#0B0B0B] ${
-                            tile.isOriginCard ? 'ta-origin-stagger' : ''
-                          } ${isOriginIntro ? 'opacity-0' : ''}`}
+                          className="m-0 font-bold text-[#0B0B0B]"
                           style={{
                             fontSize: `${nameSize}px`,
                             lineHeight: 1.15,
                             letterSpacing: '-0.02em',
                           }}
                         >
-                          Дмитрий Пономарёв
+                          <SplitText
+                            text="Дмитрий Пономарёв"
+                            splitBy="chars"
+                            animated={tile.isOriginCard}
+                            hiddenBeforeIntro={isOriginIntro}
+                            unitClass="ta-split-name"
+                          />
                         </h1>
                         <p
-                          className={`m-0 font-normal ${
-                            tile.isOriginCard ? 'ta-origin-stagger' : ''
-                          } ${isOriginIntro ? 'opacity-0' : ''}`}
+                          className="m-0 font-normal"
                           style={{
                             fontSize: `${bioSize}px`,
                             lineHeight: 1.45,
@@ -803,37 +871,48 @@ export function InfiniteGallery({
                             color: 'rgba(11, 11, 11, 0.84)',
                           }}
                         >
-                          Макрофотограф насекомых, пауков и&nbsp;прочих беспозвоночных
-                          в&nbsp;дикой&nbsp;природе.
+                          <SplitText
+                            text={'Макрофотограф насекомых, пауков и\u00A0прочих беспозвоночных в\u00A0дикой\u00A0природе.'}
+                            splitBy="words"
+                            animated={tile.isOriginCard}
+                            hiddenBeforeIntro={isOriginIntro}
+                            unitClass="ta-split-bio"
+                          />
                         </p>
                       </div>
 
                       <nav
-                        className={`flex items-center ${
-                          tile.isOriginCard ? 'ta-origin-stagger' : ''
-                        } ${isOriginIntro ? 'opacity-0' : ''}`}
+                        className="flex items-center"
                         style={{
                           marginTop: `${linksMt}px`,
                           gap: `${linksGap}px`,
                         }}
                         aria-label="Навигация"
                       >
-                        <a
-                          href={aboutUrl}
-                          className="ta-link-arrow"
-                          style={{ fontSize: `${linkSize}px` }}
-                        >
-                          <span>Обо мне</span>
-                          <ArrowUpRightIcon />
-                        </a>
-                        <a
-                          href={gearUrl}
-                          className="ta-link-arrow"
-                          style={{ fontSize: `${linkSize}px` }}
-                        >
-                          <span>Оборудование</span>
-                          <ArrowUpRightIcon />
-                        </a>
+                        <span className={isOriginIntro ? 'inline-flex overflow-hidden' : 'inline-flex'}>
+                          <a
+                            href={aboutUrl}
+                            className={`ta-link-arrow ${
+                              tile.isOriginCard ? 'ta-split-link' : ''
+                            } ${isOriginIntro ? 'opacity-0' : ''}`}
+                            style={{ fontSize: `${linkSize}px` }}
+                          >
+                            <span>Обо мне</span>
+                            <ArrowUpRightIcon />
+                          </a>
+                        </span>
+                        <span className={isOriginIntro ? 'inline-flex overflow-hidden' : 'inline-flex'}>
+                          <a
+                            href={gearUrl}
+                            className={`ta-link-arrow ${
+                              tile.isOriginCard ? 'ta-split-link' : ''
+                            } ${isOriginIntro ? 'opacity-0' : ''}`}
+                            style={{ fontSize: `${linkSize}px` }}
+                          >
+                            <span>Оборудование</span>
+                            <ArrowUpRightIcon />
+                          </a>
+                        </span>
                       </nav>
                     </div>
                   </div>
