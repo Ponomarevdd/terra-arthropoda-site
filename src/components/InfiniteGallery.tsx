@@ -224,9 +224,9 @@ export function InfiniteGallery({
 
   // Synchronized nrly.co opening choreography (centered poster -> center card):
   // 1. From frame 0, fullscreen #FFD900 sheet displays the scaled-up card composition right in the center,
-  //    fading it in cleanly while center photos finish decoding
+  //    staggering logo -> name -> bio -> links one by one
   // 2. Yellow sheet + centered logo/name/bio/links ALL warp, skew, and shrink together along the nrly.co
-  //    diagonal leaf curve (2.85s, soft brake) back into the exact center card
+  //    diagonal leaf curve (2.85s, soft brake) starting smoothly mid-reveal so motion never stops
   // 3. Surrounding photo columns glide smoothly into vertical alignment behind the peeling sheet
   // 4. Floating white ГАЛЕРЕЯ button enters cleanly as everything locks seamlessly into place
   useEffect(() => {
@@ -282,22 +282,30 @@ export function InfiniteGallery({
       }
     };
 
-    // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0
-    // (copy stays hidden during the initial 0.36s pure-yellow beat, then fades in smoothly)
+    // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0.
+    // Stagger the 4 card elements (logo -> name -> bio -> links) unhurriedly one by one,
+    // while the yellow sheet morph begins seamlessly mid-reveal so motion never pauses.
     updateSheetAndCopy();
 
-    const fadeInTween = originContentRef.current
-      ? gsap.fromTo(
-          originContentRef.current,
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.62,
-            delay: 0.36,
-            ease: 'power2.out',
-          }
-        )
-      : null;
+    const staggerEls = Array.from(
+      originContentRef.current?.querySelectorAll<HTMLElement>('.ta-origin-stagger') ?? []
+    );
+
+    const fadeInTween =
+      staggerEls.length > 0
+        ? gsap.fromTo(
+            staggerEls,
+            { opacity: 0, y: 14 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.78,
+              delay: 0.25,
+              stagger: 0.24,
+              ease: 'power3.out',
+            }
+          )
+        : null;
 
     let cancelled = false;
     let tl: gsap.core.Timeline | null = null;
@@ -312,11 +320,12 @@ export function InfiniteGallery({
             stageRef.current.style.setProperty('--intro-col-y', '0px');
           }
           if (originContentRef.current) {
-            // Keep exact GPU identity transform so Chromium never re-rasterizes text on completion,
-            // and keep inline opacity='1' until React commits introDone=true and removes opacity-0.
+            // Keep exact GPU identity transform so Chromium never re-rasterizes text on completion
             originContentRef.current.style.transform = 'translate3d(0px, 0px, 0)';
-            originContentRef.current.style.opacity = '1';
           }
+          staggerEls.forEach((el) => {
+            el.style.opacity = '1';
+          });
           setIntroDone(true);
         },
       });
@@ -370,8 +379,8 @@ export function InfiniteGallery({
       }
     };
 
-    // Wait for pure-yellow beat (0.36s) + copy fade-in (0.62s) + calm pause (0.34s) = 1.32s,
-    // while center photos decode behind the yellow cover (capped at 1.45s)
+    // Start the sheet morph at 0.72s — right as logo & name have entered and bio/links
+    // continue revealing smoothly in one uninterrupted flow (capped at 1.05s for center photo decode)
     const eagerImgs = Array.from(
       worldRef.current?.querySelectorAll<HTMLImageElement>('img[data-eager="true"]') ?? []
     );
@@ -384,10 +393,10 @@ export function InfiniteGallery({
       });
     };
 
-    const minBeat = new Promise<void>((resolve) => window.setTimeout(resolve, 1320));
+    const minBeat = new Promise<void>((resolve) => window.setTimeout(resolve, 720));
     const imagesReady = Promise.race([
       Promise.all(eagerImgs.map(waitImg)),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 1450)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1050)),
     ]);
 
     Promise.all([minBeat, imagesReady]).then(startMorph);
@@ -399,10 +408,14 @@ export function InfiniteGallery({
     };
   }, []);
 
-  // Clean up inline opacity only AFTER React has removed the opacity-0 intro class
+  // Clean up inline opacity/transform only AFTER React has removed the opacity-0 intro classes
   useEffect(() => {
     if (introDone && originContentRef.current) {
-      originContentRef.current.style.opacity = '';
+      const els = originContentRef.current.querySelectorAll<HTMLElement>('.ta-origin-stagger');
+      els.forEach((el) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+      });
     }
   }, [introDone]);
 
@@ -744,15 +757,15 @@ export function InfiniteGallery({
                 >
                   <div
                     ref={tile.isOriginCard ? originContentRef : undefined}
-                    className={`flex h-full w-full flex-col justify-between will-change-transform ${
-                      isOriginIntro ? 'opacity-0' : ''
-                    }`}
+                    className="flex h-full w-full flex-col justify-between will-change-transform"
                     style={{ transformOrigin: '50% 50%' }}
                   >
                     <img
                       src={logoUrl}
                       alt="Terra Arthropoda"
-                      className="block flex-none"
+                      className={`block flex-none ${
+                        tile.isOriginCard ? 'ta-origin-stagger' : ''
+                      } ${isOriginIntro ? 'opacity-0' : ''}`}
                       style={{
                         width: logoW,
                         height: logoH,
@@ -768,7 +781,9 @@ export function InfiniteGallery({
                         }}
                       >
                         <h1
-                          className="m-0 font-bold text-[#0B0B0B]"
+                          className={`m-0 font-bold text-[#0B0B0B] ${
+                            tile.isOriginCard ? 'ta-origin-stagger' : ''
+                          } ${isOriginIntro ? 'opacity-0' : ''}`}
                           style={{
                             fontSize: `${nameSize}px`,
                             lineHeight: 1.15,
@@ -778,7 +793,9 @@ export function InfiniteGallery({
                           Дмитрий Пономарёв
                         </h1>
                         <p
-                          className="m-0 font-normal"
+                          className={`m-0 font-normal ${
+                            tile.isOriginCard ? 'ta-origin-stagger' : ''
+                          } ${isOriginIntro ? 'opacity-0' : ''}`}
                           style={{
                             fontSize: `${bioSize}px`,
                             lineHeight: 1.45,
@@ -792,7 +809,9 @@ export function InfiniteGallery({
                       </div>
 
                       <nav
-                        className="flex items-center"
+                        className={`flex items-center ${
+                          tile.isOriginCard ? 'ta-origin-stagger' : ''
+                        } ${isOriginIntro ? 'opacity-0' : ''}`}
                         style={{
                           marginTop: `${linksMt}px`,
                           gap: `${linksGap}px`,
