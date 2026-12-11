@@ -12,9 +12,8 @@ interface SplitTextProps {
 }
 
 /**
- * ReactBits-inspired SplitText component (GSAP-driven masked char/word reveal).
- * Preserves natural word wrapping and includes vertical mask padding (`py-[0.16em] -my-[0.16em]`)
- * so Cyrillic descenders (д, р, у) and diacritics (ё, й) are never clipped.
+ * ReactBits-style SplitText component (GSAP-driven char/word wave without hard bottom clipping).
+ * Keeps natural word wrapping while allowing each letter/word to rise freely in open space.
  */
 export function SplitText({
   text,
@@ -35,10 +34,8 @@ export function SplitText({
       <>
         {words.map((word, wIdx) => (
           <React.Fragment key={wIdx}>
-            <span className="inline-block overflow-hidden py-[0.16em] -my-[0.16em] align-bottom">
-              <span className={`inline-block will-change-transform ${unitClass} ${hiddenCls}`}>
-                {word}
-              </span>
+            <span className={`inline-block will-change-transform ${unitClass} ${hiddenCls}`}>
+              {word}
             </span>
             {wIdx < words.length - 1 ? ' ' : null}
           </React.Fragment>
@@ -47,7 +44,7 @@ export function SplitText({
     );
   }
 
-  // splitBy === 'chars': keep words unbroken, mask each character cleanly
+  // splitBy === 'chars': keep words unbroken, animate each character cleanly
   return (
     <>
       {words.map((word, wIdx) => (
@@ -56,11 +53,9 @@ export function SplitText({
             {Array.from(word).map((char, cIdx) => (
               <span
                 key={cIdx}
-                className="inline-block overflow-hidden py-[0.16em] -my-[0.16em] align-bottom"
+                className={`inline-block will-change-transform ${unitClass} ${hiddenCls}`}
               >
-                <span className={`inline-block will-change-transform ${unitClass} ${hiddenCls}`}>
-                  {char}
-                </span>
+                {char}
               </span>
             ))}
           </span>

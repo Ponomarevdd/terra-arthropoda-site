@@ -284,12 +284,12 @@ export function InfiniteGallery({
     };
 
     // Place fullscreen yellow sheet + centered scaled-up card composition immediately on frame 0.
-    // Choreograph a ReactBits-style SplitText reveal sequentially:
-    //   0.22s: Logo masked reveal
+    // Choreograph a ReactBits-style SplitText reveal sequentially without hard clipping:
+    //   0.22s: Logo gentle rise
     //   0.46s: "Дмитрий Пономарёв" character-by-character SplitText wave
     //   0.72s: Yellow paper-sheet morph begins seamlessly while text continues revealing
     //   0.82s: Bio word-by-word SplitText wave
-    //   1.18s: "Обо мне ↗" & "Оборудование ↗" masked slide-up
+    //   1.18s: "Обо мне ↗" & "Оборудование ↗" sequential rise
     updateSheetAndCopy();
 
     const logoEl = originContentRef.current?.querySelector<HTMLElement>('.ta-intro-logo') ?? null;
@@ -311,13 +311,12 @@ export function InfiniteGallery({
     if (logoEl) {
       revealTl.fromTo(
         logoEl,
-        { opacity: 0, y: 18, scale: 0.94, clipPath: 'inset(0% 0% 100% 0%)' },
+        { opacity: 0, y: 22, scale: 0.94 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          clipPath: 'inset(0% 0% 0% 0%)',
-          duration: 0.72,
+          duration: 0.76,
           ease: 'power3.out',
         },
         0.22
@@ -327,10 +326,10 @@ export function InfiniteGallery({
     if (nameChars.length > 0) {
       revealTl.fromTo(
         nameChars,
-        { opacity: 0, yPercent: 118, rotate: 4 },
+        { opacity: 0, y: 28, rotate: 4 },
         {
           opacity: 1,
-          yPercent: 0,
+          y: 0,
           rotate: 0,
           duration: 0.72,
           stagger: 0.032,
@@ -343,10 +342,10 @@ export function InfiniteGallery({
     if (bioWords.length > 0) {
       revealTl.fromTo(
         bioWords,
-        { opacity: 0, yPercent: 118 },
+        { opacity: 0, y: 22 },
         {
           opacity: 1,
-          yPercent: 0,
+          y: 0,
           duration: 0.68,
           stagger: 0.048,
           ease: 'power3.out',
@@ -358,10 +357,10 @@ export function InfiniteGallery({
     if (linkItems.length > 0) {
       revealTl.fromTo(
         linkItems,
-        { opacity: 0, yPercent: 120 },
+        { opacity: 0, y: 20 },
         {
           opacity: 1,
-          yPercent: 0,
+          y: 0,
           duration: 0.65,
           stagger: 0.14,
           ease: 'power3.out',
@@ -471,7 +470,7 @@ export function InfiniteGallery({
     };
   }, []);
 
-  // Clean up inline opacity/transform/clipPath only AFTER React has removed the opacity-0 intro classes
+  // Clean up inline opacity/transform only AFTER React has removed the opacity-0 intro classes
   useEffect(() => {
     if (introDone && originContentRef.current) {
       const els = originContentRef.current.querySelectorAll<HTMLElement>(
@@ -480,7 +479,6 @@ export function InfiniteGallery({
       els.forEach((el) => {
         el.style.opacity = '';
         el.style.transform = '';
-        el.style.clipPath = '';
       });
     }
   }, [introDone]);
@@ -889,30 +887,26 @@ export function InfiniteGallery({
                         }}
                         aria-label="Навигация"
                       >
-                        <span className={isOriginIntro ? 'inline-flex overflow-hidden' : 'inline-flex'}>
-                          <a
-                            href={aboutUrl}
-                            className={`ta-link-arrow ${
-                              tile.isOriginCard ? 'ta-split-link' : ''
-                            } ${isOriginIntro ? 'opacity-0' : ''}`}
-                            style={{ fontSize: `${linkSize}px` }}
-                          >
-                            <span>Обо мне</span>
-                            <ArrowUpRightIcon />
-                          </a>
-                        </span>
-                        <span className={isOriginIntro ? 'inline-flex overflow-hidden' : 'inline-flex'}>
-                          <a
-                            href={gearUrl}
-                            className={`ta-link-arrow ${
-                              tile.isOriginCard ? 'ta-split-link' : ''
-                            } ${isOriginIntro ? 'opacity-0' : ''}`}
-                            style={{ fontSize: `${linkSize}px` }}
-                          >
-                            <span>Оборудование</span>
-                            <ArrowUpRightIcon />
-                          </a>
-                        </span>
+                        <a
+                          href={aboutUrl}
+                          className={`ta-link-arrow ${
+                            tile.isOriginCard ? 'ta-split-link' : ''
+                          } ${isOriginIntro ? 'opacity-0' : ''}`}
+                          style={{ fontSize: `${linkSize}px` }}
+                        >
+                          <span>Обо мне</span>
+                          <ArrowUpRightIcon />
+                        </a>
+                        <a
+                          href={gearUrl}
+                          className={`ta-link-arrow ${
+                            tile.isOriginCard ? 'ta-split-link' : ''
+                          } ${isOriginIntro ? 'opacity-0' : ''}`}
+                          style={{ fontSize: `${linkSize}px` }}
+                        >
+                          <span>Оборудование</span>
+                          <ArrowUpRightIcon />
+                        </a>
                       </nav>
                     </div>
                   </div>
